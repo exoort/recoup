@@ -367,28 +367,59 @@ export const en = {
   'import.importCount': 'Import {orders}',
   'import.importOrders': 'Import orders',
 
-  'average.title': 'Lower your average',
+  'average.title': 'Fix P&L with two orders',
   'average.unavailableNoPrice':
-    'A market price is needed before a dip plan can be calculated.',
+    'A market price is needed before a break-even order plan can be calculated.',
   'average.unavailableNotBelow':
-    'This position is above its average entry. The dip planner activates when the market trades below your cost.',
+    'This position is not below its average entry, so it is not down. The order plan activates when the market trades below your cost.',
   'average.description':
-    "Choose where you want your average entry to land. We'll calculate the buy at today's market price.",
-  'average.targetAverage': 'Target average',
-  'average.targetAria': 'Target average entry for {asset}',
+    "Choose the future price where you want to sell. We'll calculate the buy now and the sell order later that return your original cost.",
+  'average.sellPrice': 'Future sell price',
+  'average.sellPriceAria': 'Future sell price for {asset}',
   'average.quickTargets': 'Quick target options',
   'average.closePercent': 'Close {percent}%',
-  'average.buyAt': 'Buy at {price} {quote}',
-  'average.forApprox': 'for ≈ {amount} {quote}',
-  'average.averageReduction': 'Average reduction',
-  'average.lossAfterBuy': 'Loss after buy',
+  'average.buyNow': 'Buy now',
+  'average.sellLater': 'Sell the position later',
+  'average.sellLaterAria': 'View the buy orders this sell closes',
+  'average.buyOrderDetail': 'at {price} {quote} · costs ≈ {amount} {quote}',
+  'average.sellOrderDetail': 'at {price} {quote} · returns ≈ {amount} {quote}',
+  'average.noBuyNeeded': 'No buy needed',
+  'average.noBuyNeededBody':
+    'Selling at this price already returns your original cost.',
+  'average.riseToSell': 'Rise to sell',
+  'average.breakEvenPrice': 'Break-even price',
+  'average.pnlAtSell': 'P&L after sell',
+  'average.fixNote':
+    'Before fees. The loss is only fixed if the market reaches the sell price. This is a projection, not an order.',
+  'average.dialogTitle': 'Orders this sell fixes',
+  'average.dialogSubtitle':
+    'This sell closes {orders} and the new buy at your chosen sell price. Gains on some orders offset losses on others.',
+  'average.dialogSubtitleNoBuy':
+    'This sell closes {orders} at your chosen sell price.',
+  'average.dialogCloseAria': 'Close the order breakdown',
+  'average.dialogSellOrder': 'Sell order',
+  'average.dialogReturns': 'Returns',
+  'average.dialogCostBasis': 'Cost basis',
+  'average.dialogAtPrice': 'at {price} {quote}',
+  'average.dialogTableAria':
+    'Buy orders closed by the break-even sell for {asset}',
+  'average.dialogColOrder': 'Buy order',
+  'average.dialogColEntry': 'Entry',
+  'average.dialogColCost': 'Cost',
+  'average.dialogColSell': 'Sell at target',
+  'average.dialogColPnl': 'P&L',
+  'average.dialogTagNew': 'New buy',
+  'average.dialogBuyNow': 'Buy now',
+  'average.dialogProceeds': '→ {amount} {quote}',
+  'average.dialogExplainer':
+    'The sell price is the new average after the buy. Orders sold below entry are offset by orders sold above entry, so the position lands at break-even before fees.',
+  'average.dialogExplainerNoBuy':
+    'No new buy is needed at this price. The sell returns at least your original cost before fees; gains on some orders may offset losses on others.',
   'average.shortfall':
     '{amount} {quote} more than your deployable balance.',
   'average.addFunds':
     'Add stablecoins to your dip plan to fund this {amount} {quote} buy.',
   'average.openPlan': 'Open plan',
-  'average.disclaimer':
-    'Buying lowers your average and loss percentage, but increases exposure if the market keeps falling.',
 
   'dip.hero.line1': 'Put your dry powder',
   'dip.hero.em': 'to work.',
@@ -455,6 +486,8 @@ export const en = {
   'dip.buyAt': 'at {price} {quote}',
   'dip.manualAllocationAria': 'Manual allocation for {asset} in {quote}',
   'dip.lowerAverage': '{percent} lower average',
+  'dip.fixSellLabel': 'Sell all to fix P&L:',
+  'dip.fixSellOrder': '{quantity} @ {price} {quote}',
   'dip.manualWarning':
     'Your manual inputs total {total} stablecoins. Allocations are scaled down to the {deployable} stablecoin deployable balance.',
   'dip.ladderKicker': 'Optional staging',
@@ -497,13 +530,15 @@ export const en = {
     'These numbers reduce your average and percentage loss, not the dollars at risk. Caps, a reserve, and staged deployment keep the plan bounded.',
   'dip.reviewPositions': 'Review positions',
 
-  'planner.error.invalid': 'Enter a valid market price and target average.',
+  'planner.error.invalid': 'Enter valid market, cost, and quantity values.',
   'planner.error.notBelowAverage':
     'This position is not below its average entry, so a dip buy cannot lower it.',
   'planner.error.targetAboveMarket':
     'The target average must be above the market price.',
   'planner.error.targetBelowAverage':
     'The target average must be below the current average entry.',
+  'planner.error.sellAboveMarket':
+    'The future sell price must be above the current market price.',
 
   'csv.missingColumns':
     'Could not find the required Binance columns (time, pair, side, price, and amount). Export Order History or Trade History from Binance and try again.',

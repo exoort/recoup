@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { ArrowUpRight, Info, TrendingDown } from 'lucide-react';
-import { calculateTargetAverageBuy, projectPosition } from '../domain/planner';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, ChevronRight, Info, TrendingDown } from 'lucide-react';
+import { calculateBreakEvenOrders } from '../domain/planner';
 import type { PositionView } from '../domain/types';
 import { useI18n } from '../i18n';
+import { BreakEvenSellDialog } from './BreakEvenSellDialog';
 import { NumberField } from './NumberField';
 
 interface AverageDownCalculatorProps {
@@ -31,16 +32,39 @@ export function AverageDownCalculator({
     formatPrice,
     formatQuantity,
     formatUsdt,
+    formatUsdtSigned,
   } = useI18n();
   const { currentPrice, avgEntry } = position;
   const canPlan = currentPrice !== null && currentPrice > 0 && avgEntry > currentPrice;
-  const initialTarget = roundPrice(
+  const initialSellPrice = roundPrice(
     currentPrice !== null ? currentPrice + (avgEntry - currentPrice) * 0.5 : avgEntry,
   );
-  const [targetAverage, setTargetAverage] = useState(initialTarget);
+  const [sellPrice, setSellPrice] = useState(initialSellPrice);
   const [activeGap, setActiveGap] = useState<number | null>(50);
+  const [edited, setEdited] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const result =
+    currentPrice !== null
+      ? calculateBreakEvenOrders(
+          {
+            currentPrice,
+            quantity: position.quantity,
+            cost: position.cost,
+            sellPrice,
+          },
+          language,
+        )
+      : null;
 
-  if (!canPlan || currentPrice === null) {
+  useEffect(() => {
+    if (!edited) setSellPrice(initialSellPrice);
+  }, [edited, initialSellPrice]);
+
+  useEffect(() => {
+    if (!result?.valid) setDetailsOpen(false);
+  }, [result?.valid]);
+
+  if (!canPlan || currentPrice === null || !result) {
     return (
       <section className="inline-dip inline-dip--unavailable">
         <div className="inline-dip-heading">
@@ -60,31 +84,15 @@ export function AverageDownCalculator({
     );
   }
 
-  const result = calculateTargetAverageBuy(
-    {
-      avgEntry,
-      currentPrice,
-      quantity: position.quantity,
-      targetAverage,
-    },
-    language,
-  );
-  const projected = result.valid
-    ? projectPosition(
-        {
-          avgEntry,
-          currentPrice,
-          quantity: position.quantity,
-          cost: position.cost,
-        },
-        result.cost,
-      )
-    : null;
-  const shortfall = result.valid ? Math.max(0, result.cost - availableUsdt) : 0;
+  const shortfall = result.valid ? Math.max(0, result.buyCost - availableUsdt) : 0;
+  const pnlAtSell =
+    result.valid && Math.abs(result.pnlAtSell) < 0.005 ? 0 : result.pnlAtSell;
 
   const setGap = (gap: number) => {
+    setEdited(true);
     setActiveGap(gap);
-    setTargetAverage(roundPrice(avgEntry - (avgEntry - currentPrice) * (gap / 100)));
+    setDetailsOpen(false);
+    setSellPrice(roundPrice(avgEntry - (avgEntry - currentPrice) * (gap / 100)));
   };
 
   return (
@@ -101,16 +109,18 @@ export function AverageDownCalculator({
 
       <div className="inline-dip-controls">
         <label className="inline-target-field">
-          <span>{t('average.targetAverage')}</span>
+          <span>{t('average.sellPrice')}</span>
           <span className="input-with-suffix">
             <NumberField
-              value={targetAverage}
+              value={sellPrice}
               onChange={(value) => {
-                setTargetAverage(value);
+                setEdited(true);
+                setDetailsOpen(false);
+                setSellPrice(value);
                 setActiveGap(null);
               }}
               min={0}
-              ariaLabel={t('average.targetAria', {
+              ariaLabel={t('average.sellPriceAria', {
                 asset: position.baseAsset,
               })}
               className="inline-target-input"
@@ -134,42 +144,86 @@ export function AverageDownCalculator({
         </div>
       </div>
 
-      {result.valid && projected ? (
+      {result.valid ? (
         <div className="inline-dip-result">
-          <div className="inline-dip-action">
-            <span>
-              {t('average.buyAt', {
-                price: formatPrice(currentPrice),
-                quote: position.quoteAsset,
-              })}
+          <div className="fix-orders">
+            <div className={`fix-order is-buy${result.buyRequired ? '' : ' is-skipped'}`}>
+              <span className="fix-order-step">1</span>
+              <div className="fix-order-body">
+                <span className="fix-order-label">{t('average.buyNow')}</span>
+                {result.buyRequired ? (
+                  <>
+                    <strong>
+                      {formatQuantity(result.buyQuantity, position.baseAsset)}
+                    </strong>
+                    <span>
+                      {t('average.buyOrderDetail', {
+                        price: formatPrice(currentPrice),
+                        amount: formatUsdt(result.buyCost),
+                        quote: position.quoteAsset,
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{t('average.noBuyNeeded')}</strong>
+                    <span>{t('average.noBuyNeededBody')}</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <span className="fix-order-arrow" aria-hidden="true">
+              <ArrowRight size={16} />
             </span>
-            <strong>
-              {formatQuantity(result.quantity, position.baseAsset)}
-            </strong>
-            <span>
-              {t('average.forApprox', {
-                amount: formatUsdt(result.cost),
-                quote: position.quoteAsset,
-              })}
-            </span>
+
+            <button
+              type="button"
+              className="fix-order is-sell fix-order--clickable"
+              onClick={() => setDetailsOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={t('average.sellLaterAria')}
+            >
+              <span className="fix-order-step">2</span>
+              <span className="fix-order-body">
+                <span className="fix-order-label">{t('average.sellLater')}</span>
+                <strong>
+                  {formatQuantity(result.sellQuantity, position.baseAsset)}
+                </strong>
+                <span>
+                  {t('average.sellOrderDetail', {
+                    price: formatPrice(result.sellPrice),
+                    amount: formatUsdt(result.sellProceeds),
+                    quote: position.quoteAsset,
+                  })}
+                </span>
+              </span>
+              <ChevronRight
+                className="fix-order-chevron"
+                size={16}
+                aria-hidden="true"
+              />
+            </button>
           </div>
 
           <div className="inline-dip-stats">
             <div>
-              <span>{t('common.newAverage')}</span>
+              <span>{t('average.breakEvenPrice')}</span>
               <strong>{formatPrice(result.newAvgEntry)}</strong>
             </div>
             <div>
-              <span>{t('average.averageReduction')}</span>
-              <strong>{formatPercent(projected.avgReductionPct, { signed: false })}</strong>
+              <span>{t('average.riseToSell')}</span>
+              <strong>{formatPercent(result.requiredRisePct, { signed: false })}</strong>
             </div>
             <div>
-              <span>{t('average.lossAfterBuy')}</span>
-              <strong className={projected.newLossPct < 0 ? 'text-negative' : 'text-positive'}>
-                {formatPercent(projected.newLossPct)}
+              <span>{t('average.pnlAtSell')}</span>
+              <strong className={pnlAtSell > 0.005 ? 'text-positive' : undefined}>
+                {formatUsdtSigned(pnlAtSell)}
               </strong>
             </div>
           </div>
+
+          <p className="fix-plan-note">{t('average.fixNote')}</p>
 
           {shortfall > 0 && (
             <div className="inline-dip-budget-note">
@@ -180,7 +234,7 @@ export function AverageDownCalculator({
                     quote: position.quoteAsset,
                   })
                 : t('average.addFunds', {
-                    amount: formatUsdt(result.cost),
+                    amount: formatUsdt(result.buyCost),
                     quote: position.quoteAsset,
                   })}
               <button type="button" className="link-button" onClick={onOpenPlan}>
@@ -196,7 +250,13 @@ export function AverageDownCalculator({
         </div>
       )}
 
-      <p className="inline-dip-disclaimer">{t('average.disclaimer')}</p>
+      {detailsOpen && result.valid && (
+        <BreakEvenSellDialog
+          position={position}
+          plan={result}
+          onClose={() => setDetailsOpen(false)}
+        />
+      )}
     </section>
   );
 }

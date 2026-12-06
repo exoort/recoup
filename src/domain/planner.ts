@@ -1,6 +1,7 @@
 import { translate, type Language } from '../i18n/core';
 import type {
   LadderTranche,
+  OpenLot,
   PlannerLimits,
   PlannerPosition,
   PlannerRequest,
@@ -36,6 +37,40 @@ export interface TargetBuyInput {
   currentPrice: number;
   quantity: number;
   targetAverage: number;
+}
+
+export interface BreakEvenOrdersInput {
+  currentPrice: number;
+  quantity: number;
+  cost: number;
+  sellPrice: number;
+}
+
+export interface BreakEvenOrdersResult {
+  valid: boolean;
+  reason?: string;
+  buyRequired: boolean;
+  buyQuantity: number;
+  buyCost: number;
+  sellQuantity: number;
+  sellPrice: number;
+  sellProceeds: number;
+  newAvgEntry: number;
+  pnlAtSell: number;
+  requiredRisePct: number;
+}
+
+export interface BreakEvenSellDeal {
+  id: string;
+  isNew: boolean;
+  openedAt: number | null;
+  quantity: number;
+  entryPrice: number;
+  cost: number;
+  proceeds: number;
+  pnl: number;
+  pnlPct: number;
+  partialSold: boolean;
 }
 
 function isLosingPosition(position: PlannerPosition): boolean {
@@ -111,6 +146,150 @@ export function calculateTargetAverageBuy(
     cost: Number.isFinite(cost) && cost > 0 ? cost : 0,
     newAvgEntry: targetAverage,
   };
+}
+
+export function calculateBreakEvenOrders(
+  input: BreakEvenOrdersInput,
+  language: Language = 'en',
+): BreakEvenOrdersResult {
+  const { currentPrice, quantity, cost, sellPrice } = input;
+  const invalid = (reason: string): BreakEvenOrdersResult => ({
+    valid: false,
+    reason,
+    buyRequired: false,
+    buyQuantity: 0,
+    buyCost: 0,
+    sellQuantity: 0,
+    sellPrice: 0,
+    sellProceeds: 0,
+    newAvgEntry: 0,
+    pnlAtSell: 0,
+    requiredRisePct: 0,
+  });
+
+  if (
+    !Number.isFinite(currentPrice) ||
+    currentPrice <= 0 ||
+    !Number.isFinite(quantity) ||
+    quantity <= 0 ||
+    !Number.isFinite(cost) ||
+    cost <= 0 ||
+    !Number.isFinite(sellPrice) ||
+    sellPrice <= 0
+  ) {
+    return invalid(translate(language, 'planner.error.invalid'));
+  }
+
+  const avgEntry = cost / quantity;
+  if (currentPrice >= avgEntry) {
+    return invalid(translate(language, 'planner.error.notBelowAverage'));
+  }
+
+  if (sellPrice <= currentPrice) {
+    return invalid(translate(language, 'planner.error.sellAboveMarket'));
+  }
+
+  const requiredRisePct = (sellPrice / currentPrice - 1) * 100;
+
+  // At or above the current average, the position already returns its cost.
+  if (sellPrice >= avgEntry) {
+    const sellProceeds = quantity * sellPrice;
+    return {
+      valid: true,
+      buyRequired: false,
+      buyQuantity: 0,
+      buyCost: 0,
+      sellQuantity: quantity,
+      sellPrice,
+      sellProceeds,
+      newAvgEntry: avgEntry,
+      pnlAtSell: sellProceeds - cost,
+      requiredRisePct,
+    };
+  }
+
+  // Add enough crypto at the market price to pull the break-even price down to
+  // the chosen sell price: q = (C - Q * T) / (T - P).
+  const buyQuantity = (cost - quantity * sellPrice) / (sellPrice - currentPrice);
+  const buyCost = buyQuantity * currentPrice;
+  const sellQuantity = quantity + buyQuantity;
+  const totalCost = cost + buyCost;
+  const sellProceeds = sellQuantity * sellPrice;
+  const newAvgEntry = sellQuantity > 0 ? totalCost / sellQuantity : 0;
+
+  if (
+    !Number.isFinite(buyQuantity) ||
+    buyQuantity <= 0 ||
+    !Number.isFinite(buyCost) ||
+    !Number.isFinite(sellQuantity) ||
+    !Number.isFinite(sellProceeds)
+  ) {
+    return invalid(translate(language, 'planner.error.invalid'));
+  }
+
+  return {
+    valid: true,
+    buyRequired: true,
+    buyQuantity,
+    buyCost,
+    sellQuantity,
+    sellPrice,
+    sellProceeds,
+    newAvgEntry,
+    pnlAtSell: sellProceeds - totalCost,
+    requiredRisePct,
+  };
+}
+
+export function buildBreakEvenSellDeals(
+  lots: OpenLot[],
+  sellPrice: number,
+  plannedBuyQuantity: number,
+  plannedBuyCost: number,
+): BreakEvenSellDeal[] {
+  const deals: BreakEvenSellDeal[] = [...lots]
+    .sort((left, right) => left.openedAt - right.openedAt)
+    .map((lot) => {
+      const proceeds = lot.remainingQty * sellPrice;
+      const pnl = proceeds - lot.remainingCost;
+      return {
+        id: lot.id,
+        isNew: false,
+        openedAt: lot.openedAt,
+        quantity: lot.remainingQty,
+        entryPrice:
+          lot.remainingQty > 0 ? lot.remainingCost / lot.remainingQty : 0,
+        cost: lot.remainingCost,
+        proceeds,
+        pnl,
+        pnlPct: lot.remainingCost > 0 ? (pnl / lot.remainingCost) * 100 : 0,
+        partialSold: lot.partialSold,
+      };
+    });
+
+  if (
+    Number.isFinite(plannedBuyQuantity) &&
+    plannedBuyQuantity > 0 &&
+    Number.isFinite(plannedBuyCost) &&
+    plannedBuyCost > 0
+  ) {
+    const proceeds = plannedBuyQuantity * sellPrice;
+    const pnl = proceeds - plannedBuyCost;
+    deals.push({
+      id: 'planned-buy',
+      isNew: true,
+      openedAt: null,
+      quantity: plannedBuyQuantity,
+      entryPrice: plannedBuyCost / plannedBuyQuantity,
+      cost: plannedBuyCost,
+      proceeds,
+      pnl,
+      pnlPct: (pnl / plannedBuyCost) * 100,
+      partialSold: false,
+    });
+  }
+
+  return deals;
 }
 
 export function projectPosition(

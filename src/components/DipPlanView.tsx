@@ -660,6 +660,24 @@ export function DipPlanView({
                             })}
                           </span>
                         )}
+                        {allocation > 0 && (
+                          <span className="break-even-sell">
+                            <Target size={11} />
+                            <span>
+                              {t('dip.fixSellLabel')}{' '}
+                              <strong>
+                                {t('dip.fixSellOrder', {
+                                  quantity: formatQuantity(
+                                    projected.newQuantity,
+                                    position.baseAsset,
+                                  ),
+                                  price: formatPrice(projected.newAvgEntry),
+                                  quote: position.quoteAsset,
+                                })}
+                              </strong>
+                            </span>
+                          </span>
+                        )}
                       </div>
                     </div>
                   );

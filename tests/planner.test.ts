@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateBudget,
+  buildBreakEvenSellDeals,
   buildLadderLevels,
+  calculateBreakEvenOrders,
   calculateDeployable,
   calculateTargetAverageBuy,
   getPositionCap,
@@ -97,6 +99,155 @@ describe('calculateTargetAverageBuy', () => {
 
     expect(result.valid).toBe(false);
     expect(result.reason).toMatch(/not below its average/i);
+  });
+});
+
+describe('calculateBreakEvenOrders', () => {
+  it('calculates the buy now and the sell later that return the original cost', () => {
+    const result = calculateBreakEvenOrders({
+      currentPrice: 80,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 90,
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.buyRequired).toBe(true);
+    expect(result.buyQuantity).toBeCloseTo(10);
+    expect(result.buyCost).toBeCloseTo(800);
+    expect(result.sellQuantity).toBeCloseTo(20);
+    expect(result.sellProceeds).toBeCloseTo(1800);
+    expect(result.sellProceeds).toBeCloseTo(1000 + result.buyCost);
+    expect(result.newAvgEntry).toBeCloseTo(90);
+    expect(result.pnlAtSell).toBeCloseTo(0);
+    expect(result.requiredRisePct).toBeCloseTo(12.5);
+  });
+
+  it('requires no buy when the sell price is at or above the average entry', () => {
+    const atAverage = calculateBreakEvenOrders({
+      currentPrice: 80,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 100,
+    });
+    expect(atAverage.valid).toBe(true);
+    expect(atAverage.buyRequired).toBe(false);
+    expect(atAverage.buyQuantity).toBe(0);
+    expect(atAverage.sellQuantity).toBe(10);
+    expect(atAverage.pnlAtSell).toBeCloseTo(0);
+
+    const aboveAverage = calculateBreakEvenOrders({
+      currentPrice: 80,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 110,
+    });
+    expect(aboveAverage.valid).toBe(true);
+    expect(aboveAverage.buyRequired).toBe(false);
+    expect(aboveAverage.pnlAtSell).toBeCloseTo(100);
+  });
+
+  it('rejects a sell price at or below the market price', () => {
+    const result = calculateBreakEvenOrders({
+      currentPrice: 80,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 80,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.reason).toMatch(/above the current market price/i);
+  });
+
+  it('rejects a position that is not below its average entry', () => {
+    const result = calculateBreakEvenOrders({
+      currentPrice: 120,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 130,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.reason).toMatch(/not below its average entry/i);
+  });
+
+  it('rejects invalid inputs', () => {
+    const result = calculateBreakEvenOrders({
+      currentPrice: 0,
+      quantity: 10,
+      cost: 1000,
+      sellPrice: 90,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.reason).toMatch(/valid market/i);
+  });
+});
+
+describe('buildBreakEvenSellDeals', () => {
+  const makeLot = (
+    id: string,
+    openedAt: number,
+    quantity: number,
+    cost: number,
+  ) => ({
+    id,
+    sourceTradeId: id,
+    symbol: 'ETHUSDT',
+    baseAsset: 'ETH',
+    quoteAsset: 'USDT',
+    openedAt,
+    originalQty: quantity,
+    remainingQty: quantity,
+    remainingCost: cost,
+    originalCost: cost,
+    partialSold: false,
+  });
+
+  it('sorts closed buy orders oldest first and shows each order P&L', () => {
+    const older = makeLot('older', 100, 1, 100);
+    const newer = makeLot('newer', 200, 2, 80);
+    const deals = buildBreakEvenSellDeals([newer, older], 60, 0, 0);
+
+    expect(deals.map((deal) => deal.id)).toEqual(['older', 'newer']);
+    expect(deals[0].entryPrice).toBeCloseTo(100);
+    expect(deals[0].proceeds).toBeCloseTo(60);
+    expect(deals[0].pnl).toBeCloseTo(-40);
+    expect(deals[0].pnlPct).toBeCloseTo(-40);
+    expect(deals[1].entryPrice).toBeCloseTo(40);
+    expect(deals[1].proceeds).toBeCloseTo(120);
+    expect(deals[1].pnl).toBeCloseTo(40);
+    expect(deals[1].pnlPct).toBeCloseTo(50);
+    expect(deals.reduce((sum, deal) => sum + deal.pnl, 0)).toBeCloseTo(0);
+  });
+
+  it('adds the planned buy as the last deal with its own P&L', () => {
+    const deals = buildBreakEvenSellDeals(
+      [makeLot('existing', 100, 1, 100)],
+      60,
+      1,
+      30,
+    );
+
+    expect(deals).toHaveLength(2);
+    expect(deals[1].isNew).toBe(true);
+    expect(deals[1].quantity).toBeCloseTo(1);
+    expect(deals[1].entryPrice).toBeCloseTo(30);
+    expect(deals[1].pnl).toBeCloseTo(30);
+    expect(deals[1].pnlPct).toBeCloseTo(100);
+  });
+
+  it('does not add a planned buy when no buy is required', () => {
+    const deals = buildBreakEvenSellDeals(
+      [makeLot('existing', 100, 1, 100)],
+      100,
+      0,
+      0,
+    );
+
+    expect(deals).toHaveLength(1);
+    expect(deals[0].pnl).toBeCloseTo(0);
+    expect(deals[0].pnlPct).toBeCloseTo(0);
   });
 });
 

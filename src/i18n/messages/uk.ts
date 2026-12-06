@@ -363,26 +363,58 @@ export const uk: Record<MessageKey, string> = {
   'import.importCount': 'Імпортувати {orders}',
   'import.importOrders': 'Імпортувати ордери',
 
-  'average.title': 'Знизьте середню ціну',
-  'average.unavailableNoPrice': 'Для розрахунку плану докупівлі потрібна ринкова ціна.',
+  'average.title': 'Виправте P&L двома ордерами',
+  'average.unavailableNoPrice':
+    'Для розрахунку плану беззбиткових ордерів потрібна ринкова ціна.',
   'average.unavailableNotBelow':
-    'Ця позиція вище середньої ціни входу. Планувальник докупівлі активується, коли ринок торгується нижче вашої собівартості.',
+    'Ця позиція не нижче середньої ціни входу, тобто не в мінусі. План ордерів активується, коли ринок торгується нижче вашої собівартості.',
   'average.description':
-    'Оберіть, на якому рівні має опинитися середня ціна входу. Ми розрахуємо купівлю за сьогоднішньою ринковою ціною.',
-  'average.targetAverage': 'Цільова середня ціна',
-  'average.targetAria': 'Цільова середня ціна входу для {asset}',
+    'Оберіть майбутню ціну продажу. Ми розрахуємо купівлю зараз і майбутній ордер на продаж, які повернуть вашу початкову собівартість.',
+  'average.sellPrice': 'Майбутня ціна продажу',
+  'average.sellPriceAria': 'Майбутня ціна продажу для {asset}',
   'average.quickTargets': 'Швидкі варіанти цілі',
   'average.closePercent': 'Зблизити на {percent}%',
-  'average.buyAt': 'Купити за {price} {quote}',
-  'average.forApprox': 'за ≈ {amount} {quote}',
-  'average.averageReduction': 'Зниження середньої',
-  'average.lossAfterBuy': 'Збиток після купівлі',
+  'average.buyNow': 'Купити зараз',
+  'average.sellLater': 'Продати позицію пізніше',
+  'average.sellLaterAria': 'Переглянути ордери на купівлю, які закриє цей продаж',
+  'average.buyOrderDetail': 'за {price} {quote} · витрати ≈ {amount} {quote}',
+  'average.sellOrderDetail': 'за {price} {quote} · поверне ≈ {amount} {quote}',
+  'average.noBuyNeeded': 'Купівля не потрібна',
+  'average.noBuyNeededBody':
+    'Продаж за цією ціною вже повертає вашу початкову собівартість.',
+  'average.riseToSell': 'Зростання до продажу',
+  'average.breakEvenPrice': 'Ціна беззбитковості',
+  'average.pnlAtSell': 'P&L після продажу',
+  'average.fixNote':
+    'До комісій. Збиток виправиться, лише якщо ринок досягне ціни продажу. Це прогноз, а не ордер.',
+  'average.dialogTitle': 'Ордери, які закриє цей продаж',
+  'average.dialogSubtitle':
+    'Цей продаж закриває {orders} і нову купівлю за вашою ціною продажу. Прибуток за одними ордерами компенсує збиток за іншими.',
+  'average.dialogSubtitleNoBuy':
+    'Цей продаж закриває {orders} за вашою ціною продажу.',
+  'average.dialogCloseAria': 'Закрити розбивку за ордерами',
+  'average.dialogSellOrder': 'Ордер на продаж',
+  'average.dialogReturns': 'Поверне',
+  'average.dialogCostBasis': 'Собівартість',
+  'average.dialogAtPrice': 'за {price} {quote}',
+  'average.dialogTableAria':
+    'Ордери на купівлю, які закриє беззбитковий продаж {asset}',
+  'average.dialogColOrder': 'Ордер на купівлю',
+  'average.dialogColEntry': 'Вхід',
+  'average.dialogColCost': 'Собівартість',
+  'average.dialogColSell': 'Продаж за ціллю',
+  'average.dialogColPnl': 'P&L',
+  'average.dialogTagNew': 'Нова купівля',
+  'average.dialogBuyNow': 'Купити зараз',
+  'average.dialogProceeds': '→ {amount} {quote}',
+  'average.dialogExplainer':
+    'Ціна продажу — це нова середня після купівлі. Збиток за ордерами, проданими нижче входу, компенсується прибутком за ордерами, проданими вище входу, тож позиція виходить у беззбиток до комісій.',
+  'average.dialogExplainerNoBuy':
+    'За цією ціною нова купівля не потрібна. Продаж повертає щонайменше початкову собівартість до комісій; прибуток за одними ордерами може компенсувати збиток за іншими.',
   'average.shortfall': '{amount} {quote} понад ваш доступний баланс.',
   'average.addFunds':
     'Додайте стейблкоїни в план докупівлі, щоб профінансувати купівлю на {amount} {quote}.',
   'average.openPlan': 'Відкрити план',
-  'average.disclaimer':
-    'Купівля знижує середню ціну та відсоток збитку, але збільшує ризик, якщо ринок продовжить падати.',
 
   'dip.hero.line1': 'Змусьте вільні кошти',
   'dip.hero.em': 'працювати.',
@@ -449,6 +481,8 @@ export const uk: Record<MessageKey, string> = {
   'dip.buyAt': 'за {price} {quote}',
   'dip.manualAllocationAria': 'Ручний розподіл для {asset} у {quote}',
   'dip.lowerAverage': 'середня нижча на {percent}',
+  'dip.fixSellLabel': 'Продати все для фіксації P&L:',
+  'dip.fixSellOrder': '{quantity} @ {price} {quote}',
   'dip.manualWarning':
     'Ваші ручні суми становлять {total} стейблкоїнів. Розподіл масштабовано до доступного балансу {deployable} стейблкоїнів.',
   'dip.ladderKicker': 'Необов’язкові етапи',
@@ -487,13 +521,15 @@ export const uk: Record<MessageKey, string> = {
     'Ці цифри зменшують середню ціну та відсоток збитку, але не долари під ризиком. Ліміти, резерв і поетапне використання тримають план у межах.',
   'dip.reviewPositions': 'Переглянути позиції',
 
-  'planner.error.invalid': 'Введіть коректну ринкову ціну та цільову середню.',
+  'planner.error.invalid': 'Введіть коректні ринкову ціну, собівартість і кількість.',
   'planner.error.notBelowAverage':
     'Ця позиція не нижче середньої ціни входу, тож докупівля не знизить її.',
   'planner.error.targetAboveMarket':
     'Цільова середня має бути вище ринкової ціни.',
   'planner.error.targetBelowAverage':
     'Цільова середня має бути нижче поточної середньої ціни входу.',
+  'planner.error.sellAboveMarket':
+    'Майбутня ціна продажу має бути вище поточної ринкової ціни.',
 
   'csv.missingColumns':
     'Не вдалося знайти потрібні колонки Binance (time, pair, side, price і amount). Експортуйте історію ордерів або історію угод із Binance і спробуйте ще раз.',

@@ -3,7 +3,8 @@
 Recoup is a privacy-first PWA for Binance spot traders. Import completed USDT and USDC orders,
 compare every open buy with the live market, review completed sells and their realized P&L, and
 see exactly how much crypto to sell to recover your original stablecoin spend — or to take only
-the profit while leaving that spend invested.
+the profit while leaving that spend invested. For losing positions, it also calculates the buy
+now and the future sell that return the original cost at a chosen exit price.
 
 The app also includes a budget-aware dip plan for positions currently below their average entry.
 
@@ -24,6 +25,8 @@ The app also includes a budget-aware dip plan for positions currently below thei
 - Highlights an order when it reaches the chosen profit target.
 - Shows the exact quantity to sell at the current price to recover that lot's original USDT or
   USDC, or to cash out only the profit.
+- Calculates a buy-now and sell-later break-even plan for each losing position at a chosen future
+  sell price.
 - Keeps the remaining crypto visible as upside.
 
 ### Exit modes
@@ -56,6 +59,24 @@ break-even:
   orders** to mark every currently losing lot in that position. The rest of the portfolio keeps
   the global target.
 
+### Buy-now / sell-later break-even plan
+
+For a losing position, pick a future sell price between the current market and the current
+average. Recoup then calculates two orders for that asset:
+
+- **Buy now** — `q = Q × (A − T) / (T − P)` of the asset at the market price `P`.
+- **Sell later** — the whole post-buy quantity `Q + q` at the chosen price `T`.
+
+At `T`, proceeds equal the original cost plus the new buy, so the position is back to break-even
+before fees. If `T` is at or above the current average, no buy is needed because selling at `T`
+already returns the cost. The plan is shown in each expanded position, and every allocated asset
+in the dip plan gets a **Sell to fix P&L** line with the corresponding sell quantity and price.
+Click the sell card to open a breakdown of every buy order it closes, including each order's
+realized `+%` or `−%` P&L at that sell price and how profitable orders offset losing ones.
+`Q` is the current quantity, `A` the average entry, `P` the market price, and `T` the chosen
+future sell price, which is also the new average entry. A positive buy is calculated only when
+`P < T < A`; at or above `A`, only the sell order is needed.
+
 ### Dip planning
 
 - Enter available stablecoins (USDT and USDC are treated 1:1) and an optional safety reserve.
@@ -68,17 +89,6 @@ break-even:
 - Plans are projections only. Actual purchases enter the portfolio through the next CSV import.
 - The available stablecoin balance is entered manually and does not decrease automatically after
   a trade. Update it after buying.
-
-### Position-level average-down calculator
-
-The expanded position view includes a target-average calculator:
-
-```
-additional quantity = Q × (A − T) / (T − P)
-```
-
-Where `Q` is the current quantity, `A` the current average entry, `P` the market price, and `T`
-the desired new average. It is valid only when `P < T < A`.
 
 ## Privacy and data
 
@@ -137,8 +147,9 @@ npm run icons
 1. Open the app.
 2. Use **Try a demo portfolio**, or import `examples/sample-binance-orders.csv`.
 3. Set a profit target and choose whether it recovers your cost or takes profit only.
-4. Expand a position to see order-level comparisons, the average-down calculator, and the
-   **Fix at 0%** action on losing buy orders.
+4. Expand a position to see order-level comparisons, the buy-now/sell-later break-even plan, and
+   the **Fix at 0%** action on losing buy orders. Click the sell card to see every buy order the
+   future sell closes, with each order's `+%` or `−%` P&L.
 5. Review **Sell orders** below the holdings for FIFO-matched proceeds and realized P&L.
 6. Open **Dip plan**, enter available stablecoins, and review the allocation and downside scenarios.
 
@@ -152,7 +163,8 @@ npm run icons
 - The interface is available in English and Ukrainian. The language choice is saved locally and
   also localizes numbers, dates, CSV warnings, and planner messages.
 - Unit tests cover CSV parsing, FIFO lots and sell matching, fee handling, recovery and
-  profit-only exit math, break-even fixes, target-average math, and budget allocation.
+  profit-only exit math, break-even fixes, break-even order math, target-average math, and
+  budget allocation.
 - Responsive visual checks were done in Chromium at phone, tablet, and desktop widths.
 - The production app shell was verified after stopping the server, confirming the service worker
   can launch the installed app offline.
