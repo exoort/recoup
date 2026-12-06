@@ -1,0 +1,240 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, FileSpreadsheet, Sparkles } from 'lucide-react';
+import type { PositionView, SellOrderView } from '../domain/types';
+import type { MarketStatus } from '../hooks/useMarketPrices';
+import { useI18n } from '../i18n';
+import { CashCard } from './CashCard';
+import { EmptyState } from './EmptyState';
+import { PriceStatus } from './PriceStatus';
+import { PositionsPanel } from './PositionsPanel';
+import { ReadyToRecoupDialog } from './ReadyToRecoupDialog';
+import { SellOrdersPanel } from './SellOrdersPanel';
+import { SidebarNote } from './SidebarNote';
+import { SummaryStrip } from './SummaryStrip';
+import { TargetCard } from './TargetCard';
+
+interface PortfolioViewProps {
+  positions: PositionView[];
+  sells: SellOrderView[];
+  warnings: string[];
+  hasTrades: boolean;
+  targetPct: number;
+  onChangeTarget: (value: number) => void;
+  manualPrices: Record<string, number>;
+  onSetManualPrice: (symbol: string, price: number | null) => void;
+  availableUsdt: number;
+  reserveUsdt: number;
+  deployableUsdt: number;
+  marketStatus: MarketStatus;
+  marketUpdatedAt: number | null;
+  marketError: string | null;
+  onRefreshPrices: () => void;
+  onOpenPlan: () => void;
+  onImport: () => void;
+  onLoadDemo: () => void;
+  demoLoading: boolean;
+}
+
+export function PortfolioView({
+  positions,
+  sells,
+  warnings,
+  hasTrades,
+  targetPct,
+  onChangeTarget,
+  manualPrices,
+  onSetManualPrice,
+  availableUsdt,
+  reserveUsdt,
+  deployableUsdt,
+  marketStatus,
+  marketUpdatedAt,
+  marketError,
+  onRefreshPrices,
+  onOpenPlan,
+  onImport,
+  onLoadDemo,
+  demoLoading,
+}: PortfolioViewProps) {
+  const { t, counted } = useI18n();
+  const [readyOrdersOpen, setReadyOrdersOpen] = useState(false);
+
+  const summary = useMemo(() => {
+    const priced = positions.filter((position) => position.currentPrice !== null);
+    const openCost = positions.reduce((sum, position) => sum + position.cost, 0);
+    const pricedCost = priced.reduce((sum, position) => sum + position.cost, 0);
+    const marketValue = priced.reduce(
+      (sum, position) => sum + (position.currentValue ?? 0),
+      0,
+    );
+    const pnl = priced.reduce((sum, position) => sum + (position.pnl ?? 0), 0);
+    const pnlPct = pricedCost > 0 ? (pnl / pricedCost) * 100 : null;
+    const readyCost = positions.reduce(
+      (sum, position) => sum + position.recoverableCost,
+      0,
+    );
+    const readyLotCount = positions.reduce(
+      (sum, position) => sum + position.readyLotCount,
+      0,
+    );
+    const readyAssetCount = positions.filter((position) => position.isReady).length;
+
+    return {
+      openCost,
+      marketValue: priced.length > 0 ? marketValue : null,
+      pnl: priced.length > 0 ? pnl : null,
+      pnlPct,
+      readyCost,
+      readyLotCount,
+      readyAssetCount,
+      pricedCount: priced.length,
+    };
+  }, [positions]);
+
+  const hasPositions = positions.length > 0;
+  const totalLots = positions.reduce((sum, position) => sum + position.lotCount, 0);
+
+  return (
+    <div className="portfolio-view">
+      <section className="page-intro portfolio-intro">
+        <div>
+          <div className="eyebrow">
+            <span className="eyebrow-dot" />
+            {t('header.portfolio')} <span className="eyebrow-slash">/</span>{' '}
+            {t('common.onlyUsdt')}
+          </div>
+          <h1>
+            {t('portfolio.hero.line1')}
+            <br /> {t('portfolio.hero.line2')}{' '}
+            <em>{t('portfolio.hero.em')}</em>
+          </h1>
+          <p>
+            {hasPositions
+              ? t('portfolio.intro.positions', {
+                  assets: counted('common.asset', positions.length),
+                  orders: counted('common.buyOrder', totalLots),
+                })
+              : t('portfolio.intro.empty')}
+          </p>
+        </div>
+        <div className="intro-side intro-side--right">
+          <PriceStatus
+            status={marketStatus}
+            updatedAt={marketUpdatedAt}
+            error={marketError}
+            onRefresh={onRefreshPrices}
+          />
+          <span className="local-data-note">{t('portfolio.pricesEvery60')}</span>
+        </div>
+      </section>
+
+      {!hasPositions ? (
+        <>
+          {hasTrades ? (
+            <ClosedPositionsState onImport={onImport} warnings={warnings} />
+          ) : (
+            <EmptyState
+              onImport={onImport}
+              onLoadDemo={onLoadDemo}
+              demoLoading={demoLoading}
+            />
+          )}
+          {sells.length > 0 && <SellOrdersPanel sells={sells} />}
+        </>
+      ) : (
+        <>
+          <SummaryStrip
+            positionCount={positions.length}
+            pricedCount={summary.pricedCount}
+            openCost={summary.openCost}
+            marketValue={summary.marketValue}
+            pnl={summary.pnl}
+            pnlPct={summary.pnlPct}
+            readyCost={summary.readyCost}
+            readyLotCount={summary.readyLotCount}
+            readyAssetCount={summary.readyAssetCount}
+            onOpenReadyOrders={() => setReadyOrdersOpen(true)}
+          />
+
+          <div className="dashboard-grid">
+            <aside className="dashboard-sidebar">
+              <TargetCard
+                value={targetPct}
+                onChange={onChangeTarget}
+                readyLotCount={summary.readyLotCount}
+                lotCount={totalLots}
+              />
+              <CashCard
+                available={availableUsdt}
+                reserve={reserveUsdt}
+                onOpenPlan={onOpenPlan}
+              />
+              <SidebarNote />
+            </aside>
+
+            <div className="dashboard-main">
+              <PositionsPanel
+                positions={positions}
+                targetPct={targetPct}
+                warnings={warnings}
+                manualPrices={manualPrices}
+                onSetManualPrice={onSetManualPrice}
+                marketStatus={marketStatus}
+                marketUpdatedAt={marketUpdatedAt}
+                deployableUsdt={deployableUsdt}
+                onOpenPlan={onOpenPlan}
+              />
+              {sells.length > 0 && <SellOrdersPanel sells={sells} />}
+            </div>
+          </div>
+        </>
+      )}
+
+      {readyOrdersOpen && (
+        <ReadyToRecoupDialog
+          positions={positions}
+          onClose={() => setReadyOrdersOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ClosedPositionsState({
+  onImport,
+  warnings,
+}: {
+  onImport: () => void;
+  warnings: string[];
+}) {
+  const { t } = useI18n();
+
+  return (
+    <section className="closed-state">
+      <span className="closed-icon">
+        <FileSpreadsheet size={23} />
+      </span>
+      <div className="empty-eyebrow">
+        <span>{t('portfolio.closed.kicker')}</span>
+        <span className="empty-eyebrow-line" />
+      </div>
+      <h2>{t('portfolio.closed.title')}</h2>
+      <p>{t('portfolio.closed.body')}</p>
+      {warnings.length > 0 && (
+        <div className="closed-warnings">
+          {warnings.map((warning) => (
+            <p key={warning}>{warning}</p>
+          ))}
+        </div>
+      )}
+      <div className="closed-actions">
+        <button type="button" className="button button--ink" onClick={onImport}>
+          {t('portfolio.closed.action')} <ArrowRight size={15} />
+        </button>
+        <span className="muted-meta">
+          <Sparkles size={13} /> {t('portfolio.closed.meta')}
+        </span>
+      </div>
+    </section>
+  );
+}

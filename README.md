@@ -1,0 +1,134 @@
+# Recoup
+
+Recoup is a privacy-first PWA for Binance spot traders. Import completed USDT and USDC orders,
+compare every open buy with the live market, review completed sells and their realized P&L, and
+see exactly how much crypto to sell to recover your original stablecoin spend.
+
+The app also includes a budget-aware dip plan for positions currently below their average entry.
+
+## What it does
+
+### Recovery tracking
+
+- Imports Binance **Spot Order History** and **Spot Trade History** CSV exports, including the
+  current trade-history layout where quantities carry asset suffixes (for example
+  `0.10000000ETH` and `240.00000000USDT` or `240.00000000USDC`).
+- Reads completed orders only and deduplicates repeated imports.
+- Applies sells FIFO so only open buy lots are tracked.
+- Lists completed sell orders with net proceeds, FIFO-matched cost basis, and realized P&L,
+  including sells that fully closed an earlier buy.
+- Fetches live Binance spot prices for USDT and USDC markets, with per-symbol recovery if a
+  delisted or invalid pair is present in older history.
+- Compares every open lot with the current market.
+- Highlights an order when it reaches the chosen profit target.
+- Shows the exact quantity to sell at the current price to recover that lot's original USDT or
+  USDC.
+- Keeps the remaining crypto visible as upside.
+
+For an order with cost `C` and current price `P`, the recovery sell quantity is `C / P`.
+
+### Dip planning
+
+- Enter available stablecoins (USDT and USDC are treated 1:1) and an optional safety reserve.
+- Allocate only across positions trading below their average entry.
+- Choose Balanced, Deepest first, Equal split, or Manual allocation.
+- Cap exposure per asset and relative to the existing cost basis.
+- Preview the resulting buy quantity, new average entry, and new loss percentage.
+- Split the plan across lower price triggers.
+- Stress-test the plan against further 10%, 20%, and 30% market declines.
+- Plans are projections only. Actual purchases enter the portfolio through the next CSV import.
+- The available stablecoin balance is entered manually and does not decrease automatically after
+  a trade. Update it after buying.
+
+### Position-level average-down calculator
+
+The expanded position view includes a target-average calculator:
+
+```
+additional quantity = Q × (A − T) / (T − P)
+```
+
+Where `Q` is the current quantity, `A` the current average entry, `P` the market price, and `T`
+the desired new average. It is valid only when `P < T < A`.
+
+## Privacy and data
+
+- All order files are parsed in the browser.
+- Portfolio data, settings, and plans are stored in `localStorage`.
+- No backend, API keys, account connection, or trade execution.
+- Only public Binance market-data requests leave the device.
+
+## Supported scope
+
+- USDT- and USDC-quoted spot pairs only.
+- Completed orders only. Partially filled or canceled orders are skipped with a warning.
+- Binance CSV exports with common column variants.
+- FIFO cost basis per market. BNB-denominated fees are not converted into stablecoin cost.
+- Sell proceeds include the stablecoin quote fee. A base-asset sell fee is treated as an expense
+  at the sell price.
+- USDT and USDC values are treated approximately 1:1 with each other and with USD. Portfolio
+  totals combine both stablecoins on that basis.
+- Use one export type per trade period. Mixing Order History and Trade History can double-count
+  the same fills because they represent the same activity at different granularities.
+- The app does not account for deposits, withdrawals, transfers, staking, or Convert history.
+
+## Development
+
+```bash
+npm install
+npm run dev
+```
+
+Production build and preview:
+
+```bash
+npm run build
+npm run preview
+```
+
+Installability and service-worker offline mode require a secure context — `localhost` during
+development, or HTTPS when deployed. The `dist/` directory is a static site and can be served by
+any static host.
+
+Tests and type checking:
+
+```bash
+npm test
+npm run typecheck
+```
+
+Regenerate PWA icons after changing `public/icon-source.svg`:
+
+```bash
+npm run icons
+```
+
+## Try it
+
+1. Open the app.
+2. Use **Try a demo portfolio**, or import `examples/sample-binance-orders.csv`.
+3. Set a recovery target.
+4. Expand a position to see order-level comparisons and the average-down calculator.
+5. Review **Sell orders** below the holdings for FIFO-matched proceeds and realized P&L.
+6. Open **Dip plan**, enter available stablecoins, and review the allocation and downside scenarios.
+
+## Technical notes
+
+- React 19, TypeScript, Vite.
+- Papa Parse for CSV handling.
+- `vite-plugin-pwa` + Workbox for the app shell and offline launch.
+- Live prices use `data-api.binance.vision` with `api.binance.com` as a fallback.
+- Last known prices are cached and labeled when stale.
+- The interface is available in English and Ukrainian. The language choice is saved locally and
+  also localizes numbers, dates, CSV warnings, and planner messages.
+- Unit tests cover CSV parsing, FIFO lots and sell matching, fee handling, recovery math,
+  target-average math, and budget allocation.
+- Responsive visual checks were done in Chromium at phone, tablet, and desktop widths.
+- The production app shell was verified after stopping the server, confirming the service worker
+  can launch the installed app offline.
+
+## Disclaimer
+
+Recoup is a planning tool, not financial advice. Figures are estimates before exchange fees and
+slippage. Buying more lowers an average entry and loss percentage, but increases exposure and can
+increase dollar losses if the market keeps falling.
