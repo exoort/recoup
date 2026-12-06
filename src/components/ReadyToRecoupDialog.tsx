@@ -61,6 +61,12 @@ export function ReadyToRecoupDialog({
   const assetCount = new Set(
     readyOrders.map((order) => order.position.symbol),
   ).size;
+  const breakEvenReadyCount = readyOrders.filter(
+    (order) => order.lot.isBreakEven,
+  ).length;
+  const hasBreakEvenFixes = breakEvenReadyCount > 0;
+  const hasMixedReady =
+    isProfitMode && hasBreakEvenFixes && breakEvenReadyCount < readyOrders.length;
 
   return (
     <dialog
@@ -86,16 +92,26 @@ export function ReadyToRecoupDialog({
             </span>
             <div>
               <h2 id="recoup-title">
-                {t(isProfitMode ? 'recoup.titleProfit' : 'recoup.title')}
+                {t(
+                  isProfitMode && hasBreakEvenFixes
+                    ? 'recoup.titleMixed'
+                    : isProfitMode
+                      ? 'recoup.titleProfit'
+                      : 'recoup.title',
+                )}
               </h2>
-              <p>{t('recoup.subtitle')}</p>
+              <p>{t(hasBreakEvenFixes ? 'recoup.subtitleFixes' : 'recoup.subtitle')}</p>
             </div>
           </div>
           <button
             type="button"
             className="icon-button"
             onClick={onClose}
-            aria-label={t(isProfitMode ? 'recoup.closeAriaProfit' : 'recoup.closeAria')}
+            aria-label={t(
+              isProfitMode && !hasBreakEvenFixes
+                ? 'recoup.closeAriaProfit'
+                : 'recoup.closeAria',
+            )}
           >
             <X size={18} />
           </button>
@@ -110,7 +126,13 @@ export function ReadyToRecoupDialog({
                 </span>
                 <div className="recoup-summary-copy">
                   <span>
-                    {t(isProfitMode ? 'recoup.summaryLabelProfit' : 'recoup.summaryLabel')}
+                    {t(
+                      hasMixedReady
+                        ? 'recoup.summaryLabelMixed'
+                        : isProfitMode && !hasBreakEvenFixes
+                          ? 'recoup.summaryLabelProfit'
+                          : 'recoup.summaryLabel',
+                    )}
                   </span>
                   <strong>{formatUsdt(totalCashOut)}</strong>
                 </div>
@@ -123,7 +145,13 @@ export function ReadyToRecoupDialog({
               <div
                 className="recoup-list"
                 role="table"
-                aria-label={t(isProfitMode ? 'recoup.tableAriaProfit' : 'recoup.tableAria')}
+                aria-label={t(
+                  hasBreakEvenFixes
+                    ? 'recoup.tableAriaMixed'
+                    : isProfitMode
+                      ? 'recoup.tableAriaProfit'
+                      : 'recoup.tableAria',
+                )}
               >
                 <div className="recoup-head" role="row">
                   <span role="columnheader">{t('recoup.colOrder')}</span>
@@ -135,6 +163,7 @@ export function ReadyToRecoupDialog({
 
                 {readyOrders.map(({ position, lot }) => {
                   const entryPrice = lot.remainingCost / lot.remainingQty;
+                  const recoversCost = lot.isBreakEven || !isProfitMode;
 
                   return (
                     <div className="recoup-row" role="row" key={lot.id}>
@@ -143,7 +172,12 @@ export function ReadyToRecoupDialog({
                         <span className="recoup-market">
                           <AssetAvatar asset={position.baseAsset} size="sm" />
                           <span>
-                            <strong>{position.symbol}</strong>
+                            <span className="recoup-symbol">
+                              <strong>{position.symbol}</strong>
+                              {lot.isBreakEven && (
+                                <span className="fix-tag">{t('recoup.fixTag')}</span>
+                              )}
+                            </span>
                             <small title={formatDateTime(lot.openedAt)}>
                               {formatDate(lot.openedAt)} ·{' '}
                               {formatQuantity(lot.remainingQty, position.baseAsset)}
@@ -170,7 +204,7 @@ export function ReadyToRecoupDialog({
                           {formatQuantity(lot.sellQtyAtCurrent, position.baseAsset)}
                         </strong>
                         <small>
-                          {t(isProfitMode ? 'recoup.profitBack' : 'recoup.recoverBack', {
+                          {t(recoversCost ? 'recoup.recoverBack' : 'recoup.profitBack', {
                             amount: formatUsdt(lot.cashOutAtCurrent),
                             quote: position.quoteAsset,
                           })}

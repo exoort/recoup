@@ -62,8 +62,15 @@ export default function App() {
         prices,
         settings.profitTargetPct,
         settings.exitMode,
+        settings.breakEvenLotIds,
       ),
-    [portfolio.lots, prices, settings.profitTargetPct, settings.exitMode],
+    [
+      portfolio.lots,
+      prices,
+      settings.profitTargetPct,
+      settings.exitMode,
+      settings.breakEvenLotIds,
+    ],
   );
 
   const deployableUsdt = calculateDeployable(
@@ -116,6 +123,7 @@ export default function App() {
         excludedSymbols: [],
         manualAllocations: {},
         manualPrices: {},
+        breakEvenLotIds: [],
       }));
     }
     setImportOpen(false);
@@ -177,6 +185,25 @@ export default function App() {
     },
     [setSettings],
   );
+
+  const handleToggleBreakEvenLot = useCallback(
+    (lotId: string) => {
+      setSettings((current) => {
+        const fixed = current.breakEvenLotIds.includes(lotId);
+        return {
+          ...current,
+          breakEvenLotIds: fixed
+            ? current.breakEvenLotIds.filter((id) => id !== lotId)
+            : [...current.breakEvenLotIds, lotId],
+        };
+      });
+    },
+    [setSettings],
+  );
+
+  const handleClearBreakEvenLots = useCallback(() => {
+    setSettings((current) => ({ ...current, breakEvenLotIds: [] }));
+  }, [setSettings]);
 
   const navigate = useCallback(
     (nextView: AppView) => {
@@ -252,6 +279,8 @@ export default function App() {
             onChangeExitMode={(value) => updateSettings({ exitMode: value })}
             manualPrices={settings.manualPrices}
             onSetManualPrice={handleSetManualPrice}
+            onToggleBreakEvenLot={handleToggleBreakEvenLot}
+            onClearBreakEvenLots={handleClearBreakEvenLots}
             availableUsdt={settings.availableUsdt}
             reserveUsdt={settings.reserveUsdt}
             deployableUsdt={deployableUsdt}

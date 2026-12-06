@@ -24,6 +24,8 @@ interface PortfolioViewProps {
   onChangeExitMode: (value: ExitMode) => void;
   manualPrices: Record<string, number>;
   onSetManualPrice: (symbol: string, price: number | null) => void;
+  onToggleBreakEvenLot: (lotId: string) => void;
+  onClearBreakEvenLots: () => void;
   availableUsdt: number;
   reserveUsdt: number;
   deployableUsdt: number;
@@ -48,6 +50,8 @@ export function PortfolioView({
   onChangeExitMode,
   manualPrices,
   onSetManualPrice,
+  onToggleBreakEvenLot,
+  onClearBreakEvenLots,
   availableUsdt,
   reserveUsdt,
   deployableUsdt,
@@ -82,6 +86,15 @@ export function PortfolioView({
       0,
     );
     const readyAssetCount = positions.filter((position) => position.isReady).length;
+    const breakEvenLotCount = positions.reduce(
+      (sum, position) => sum + position.breakEvenLotCount,
+      0,
+    );
+    const breakEvenReadyCount = positions.reduce(
+      (sum, position) =>
+        sum + position.lots.filter((lot) => lot.isBreakEven && lot.isReady).length,
+      0,
+    );
 
     return {
       openCost,
@@ -91,6 +104,8 @@ export function PortfolioView({
       readyCashOut,
       readyLotCount,
       readyAssetCount,
+      breakEvenLotCount,
+      breakEvenReadyCount,
       pricedCount: priced.length,
     };
   }, [positions]);
@@ -163,6 +178,7 @@ export function PortfolioView({
             readyCashOut={summary.readyCashOut}
             readyLotCount={summary.readyLotCount}
             readyAssetCount={summary.readyAssetCount}
+            breakEvenReadyCount={summary.breakEvenReadyCount}
             onOpenReadyOrders={() => setReadyOrdersOpen(true)}
           />
 
@@ -175,6 +191,8 @@ export function PortfolioView({
                 onChangeExitMode={onChangeExitMode}
                 readyLotCount={summary.readyLotCount}
                 lotCount={totalLots}
+                breakEvenLotCount={summary.breakEvenLotCount}
+                onClearBreakEvenLots={onClearBreakEvenLots}
               />
               <CashCard
                 available={availableUsdt}
@@ -192,6 +210,7 @@ export function PortfolioView({
                 warnings={warnings}
                 manualPrices={manualPrices}
                 onSetManualPrice={onSetManualPrice}
+                onToggleBreakEvenLot={onToggleBreakEvenLot}
                 marketStatus={marketStatus}
                 marketUpdatedAt={marketUpdatedAt}
                 deployableUsdt={deployableUsdt}

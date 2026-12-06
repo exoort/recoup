@@ -39,6 +39,23 @@ A single profit target drives both modes. When a lot reaches it, choose whether 
 target price both modes sell a different slice of the same lot: recovery sells the principal,
 profit-only sells the gain.
 
+### Break-even fixes
+
+Individual buy orders can be marked to **fix at 0%** instead of following the global profit
+target. This is designed for the deepest losing lots that a user only wants to get out of at
+break-even:
+
+- The fixed lot's target becomes its own entry price, so it is ready as soon as the market
+  recovers to that entry.
+- At entry, the app sells the whole lot and returns its original cost: 0% loss, 0% profit.
+- If the price is already above entry, the app sells only enough to return the cost, so the
+  remaining crypto stays as upside.
+- Fixed lots always use cost recovery, even when the global exit mode is profit-only, because
+  there is no profit to take at break-even.
+- Fixes are per order and reversible. Use the **Fix at 0%** button on a lot, or **Fix losing
+  orders** to mark every currently losing lot in that position. The rest of the portfolio keeps
+  the global target.
+
 ### Dip planning
 
 - Enter available stablecoins (USDT and USDC are treated 1:1) and an optional safety reserve.
@@ -120,7 +137,8 @@ npm run icons
 1. Open the app.
 2. Use **Try a demo portfolio**, or import `examples/sample-binance-orders.csv`.
 3. Set a profit target and choose whether it recovers your cost or takes profit only.
-4. Expand a position to see order-level comparisons and the average-down calculator.
+4. Expand a position to see order-level comparisons, the average-down calculator, and the
+   **Fix at 0%** action on losing buy orders.
 5. Review **Sell orders** below the holdings for FIFO-matched proceeds and realized P&L.
 6. Open **Dip plan**, enter available stablecoins, and review the allocation and downside scenarios.
 
@@ -134,7 +152,7 @@ npm run icons
 - The interface is available in English and Ukrainian. The language choice is saved locally and
   also localizes numbers, dates, CSV warnings, and planner messages.
 - Unit tests cover CSV parsing, FIFO lots and sell matching, fee handling, recovery and
-  profit-only exit math, target-average math, and budget allocation.
+  profit-only exit math, break-even fixes, target-average math, and budget allocation.
 - Responsive visual checks were done in Chromium at phone, tablet, and desktop widths.
 - The production app shell was verified after stopping the server, confirming the service worker
   can launch the installed app offline.

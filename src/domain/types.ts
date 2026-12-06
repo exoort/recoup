@@ -97,6 +97,7 @@ export interface LotView extends OpenLot {
   currentPrice: number | null;
   targetPrice: number;
   gainPct: number | null;
+  isBreakEven: boolean;
   isReady: boolean;
   requiredRisePct: number | null;
   sellQtyAtCurrent: number | null;
@@ -122,6 +123,7 @@ export interface PositionView {
   currentValue: number | null;
   targetProgressPct: number;
   readyLotCount: number;
+  breakEvenLotCount: number;
   lotCount: number;
   isReady: boolean;
   readyCost: number;

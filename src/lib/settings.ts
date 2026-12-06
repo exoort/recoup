@@ -14,6 +14,7 @@ export interface AppSettings {
   ladderEnabled: boolean;
   ladderTranches: LadderTranche[];
   manualPrices: Record<string, number>;
+  breakEvenLotIds: string[];
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     { dropPct: 20, sharePct: 30 },
   ],
   manualPrices: {},
+  breakEvenLotIds: [],
 };
 
 const ALLOCATION_MODES: AllocationMode[] = ['balanced', 'deepest', 'equal', 'manual'];
@@ -50,6 +52,17 @@ function asRecordOfNumbers(value: unknown): Record<string, number> {
     Object.entries(value).filter(
       (entry): entry is [string, number] =>
         typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] >= 0,
+    ),
+  );
+}
+
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(
+    new Set(
+      value.filter(
+        (item): item is string => typeof item === 'string' && item.length > 0,
+      ),
     ),
   );
 }
@@ -115,5 +128,6 @@ export function normalizeSettings(value: unknown): AppSettings {
     manualPrices: Object.fromEntries(
       Object.entries(asRecordOfNumbers(raw.manualPrices)).filter(([, price]) => price > 0),
     ),
+    breakEvenLotIds: asStringList(raw.breakEvenLotIds),
   };
 }

@@ -79,7 +79,7 @@ export const en = {
   'app.toast.installed': 'Recoup installed on this device.',
   'app.confirm.title': 'Clear all local data?',
   'app.confirm.description':
-    'This removes your imported orders, saved plan, manual prices, and cash settings from this browser. It cannot be undone.',
+    'This removes your imported orders, saved plan, manual prices, break-even fixes, and cash settings from this browser. It cannot be undone.',
   'app.confirm.confirmLabel': 'Clear everything',
 
   'portfolio.hero.line1': 'Know exactly when',
@@ -105,6 +105,7 @@ export const en = {
   'summary.unrealizedPnl': 'Unrealized P&L',
   'summary.readyToRecoup': 'Ready to recoup',
   'summary.readyForProfit': 'Profit ready',
+  'summary.readyMixed': 'Ready cash',
   'summary.openPositions': '{positions} open · stablecoins',
   'summary.liveMarket': 'At live market prices',
   'summary.pricedOf': '{priced} of {total} positions priced',
@@ -112,17 +113,27 @@ export const en = {
   'summary.pnlOnOpenCost': '{percent} on open cost',
   'summary.pnlOnPricedCost': '{percent} on priced cost',
   'summary.readyFoot': 'Orders: {orders} · Assets: {assets}',
+  'summary.readyFootFixes':
+    'Orders: {orders} · Assets: {assets} · Break-even fixes: {fixes}',
   'summary.noneAtTarget': 'No buy orders at target yet',
 
   'recoup.openHint': 'Open ready to recoup orders',
   'recoup.openHintProfit': 'Open orders ready to take profit',
+  'recoup.openHintMixed': 'Open ready orders',
   'recoup.title': 'Ready to recoup',
   'recoup.titleProfit': 'Ready to take profit',
+  'recoup.titleMixed': 'Ready orders',
   'recoup.subtitle': 'Buy orders that already clear your profit target',
+  'recoup.subtitleFixes':
+    'Break-even fixes return their original cost; other buy orders follow your target.',
   'recoup.summaryLabel': 'Ready to return',
   'recoup.summaryLabelProfit': 'Profit to take',
+  'recoup.summaryLabelMixed': 'Ready cash',
   'recoup.tableAria': 'Buy orders ready to recoup at live prices',
   'recoup.tableAriaProfit': 'Buy orders ready to take profit at live prices',
+  'recoup.tableAriaMixed':
+    'Buy orders ready at live prices, including break-even fixes',
+  'recoup.fixTag': 'Fix 0%',
   'recoup.colOrder': 'Buy order',
   'recoup.colEntry': 'Entry',
   'recoup.colMarket': 'Market',
@@ -158,8 +169,13 @@ export const en = {
     '{ready} of {total} buy orders can recoup their cost now.',
   'target.readyProfit':
     '{ready} of {total} buy orders can take profit now.',
+  'target.readyMixed':
+    '{ready} of {total} buy orders are ready to exit now.',
   'target.nothingYet':
     'Nothing at {percent} yet. Your live prices update automatically.',
+  'target.fixNote':
+    'Break-even fixes: {count}. The target above applies to the rest.',
+  'target.clearFixes': 'Clear fixes',
 
   'cash.kicker': 'Dry powder',
   'cash.inReserve': 'In reserve',
@@ -182,16 +198,21 @@ export const en = {
   'positions.readyCount': '{ready} ready',
   'positions.manualTag': 'manual',
   'positions.targetLine': 'Target +{percent}',
+  'positions.targetLineBreakEven': 'Break-even target',
+  'positions.targetLineMixed': 'Target +{percent} · {fixed} at 0%',
   'positions.readyFraction': '{ready}/{total} ready',
   'positions.toGo': '+{percent} to go',
   'positions.noLivePrice': 'No live price',
   'positions.progressAria': '{asset} share of cost at target',
   'positions.sellRecover': 'Sell {quantity} → {amount} {quote} back',
   'positions.sellProfit': 'Sell {quantity} → {amount} {quote} profit',
+  'positions.sellMixed': 'Sell {quantity} → {amount} {quote}',
   'positions.nextAtTarget':
     'Next at +{target}: sell {quantity} → {amount} {quote}',
   'positions.nextAtTargetProfit':
     'Next at +{target}: sell {quantity} → {amount} {quote} profit',
+  'positions.nextBreakEven':
+    'Next at break-even: sell {quantity} → {amount} {quote} back',
   'positions.waitingPrice': 'Waiting for a market price',
   'positions.buyOrders': 'Buy orders',
   'positions.lotsNote': 'Each lot is compared with the same live market price.',
@@ -203,10 +224,16 @@ export const en = {
   'positions.colTarget': 'Target',
   'positions.colSellRecover': 'Sell to recover',
   'positions.colSellProfit': 'Sell for profit',
+  'positions.colSellMixed': 'Sell at target',
   'positions.partiallySold': 'partially sold',
   'positions.ofBought': 'of {quantity} bought',
   'positions.ready': 'Ready',
   'positions.needsRise': 'Needs +{percent}',
+  'positions.fixLot': 'Fix at 0%',
+  'positions.fixedLot': 'Fixed at 0%',
+  'positions.fixLotAria': 'Fix this buy order at break-even, a 0% target',
+  'positions.unfixLotAria': 'Stop fixing this buy order at break-even',
+  'positions.fixLosing': 'Fix losing orders ({count})',
   'positions.sellQty': 'Sell {quantity}',
   'positions.recoverBack': '→ {amount} {quote} back',
   'positions.profitBack': '→ {amount} {quote} profit',

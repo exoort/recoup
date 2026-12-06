@@ -35,7 +35,9 @@ export function buildPositionViews(
   prices: Record<string, number>,
   targetGainPct: number,
   exitMode: ExitMode = 'recover',
+  breakEvenLotIds: Iterable<string> = [],
 ): PositionView[] {
+  const breakEven = new Set(breakEvenLotIds);
   const grouped = new Map<string, OpenLot[]>();
   lots.forEach((lot) => {
     const bucket = grouped.get(lot.symbol);
@@ -45,7 +47,14 @@ export function buildPositionViews(
 
   return Array.from(grouped.entries())
     .map(([symbol, symbolLots]) =>
-      buildPosition(symbol, symbolLots, validPrice(prices[symbol]), targetGainPct, exitMode),
+      buildPosition(
+        symbol,
+        symbolLots,
+        validPrice(prices[symbol]),
+        targetGainPct,
+        exitMode,
+        breakEven,
+      ),
     )
     .sort((left, right) => right.cost - left.cost || left.symbol.localeCompare(right.symbol));
 }
@@ -56,6 +65,7 @@ function buildPosition(
   currentPrice: number | null,
   targetGainPct: number,
   exitMode: ExitMode,
+  breakEvenLotIds: ReadonlySet<string>,
 ): PositionView {
   const safeTarget = Number.isFinite(targetGainPct) ? Math.max(0, targetGainPct) : 0;
   const quantity = lots.reduce((sum, lot) => sum + lot.remainingQty, 0);
@@ -71,20 +81,24 @@ function buildPosition(
   const lotViews: LotView[] = [...lots]
     .sort((left, right) => right.openedAt - left.openedAt)
     .map((lot) => {
+      const isBreakEven = breakEvenLotIds.has(lot.id);
+      const lotExitMode: ExitMode = isBreakEven ? 'recover' : exitMode;
+      const lotTargetPct = isBreakEven ? 0 : safeTarget;
       const entryPrice = lot.remainingCost / lot.remainingQty;
-      const lotTargetPrice = entryPrice * (1 + safeTarget / 100);
+      const lotTargetPrice = entryPrice * (1 + lotTargetPct / 100);
       const lotGainPct =
         currentPrice !== null && entryPrice > 0 ? (currentPrice / entryPrice - 1) * 100 : null;
       const isReady = currentPrice !== null && currentPrice >= lotTargetPrice;
       const sellQtyAtCurrent =
         isReady && currentPrice !== null
-          ? sellQuantity(exitMode, lot.remainingQty, lot.remainingCost, currentPrice)
+          ? sellQuantity(lotExitMode, lot.remainingQty, lot.remainingCost, currentPrice)
           : null;
       const remainingQtyAtCurrent =
         sellQtyAtCurrent !== null ? Math.max(0, lot.remainingQty - sellQtyAtCurrent) : null;
 
       return {
         ...lot,
+        isBreakEven,
         currentPrice,
         targetPrice: lotTargetPrice,
         gainPct: lotGainPct,
@@ -94,15 +108,15 @@ function buildPosition(
         sellQtyAtCurrent,
         sellQtyAtTarget:
           lotTargetPrice > 0
-            ? sellQuantity(exitMode, lot.remainingQty, lot.remainingCost, lotTargetPrice)
+            ? sellQuantity(lotExitMode, lot.remainingQty, lot.remainingCost, lotTargetPrice)
             : 0,
         cashOutAtCurrent:
           sellQtyAtCurrent !== null && currentPrice !== null
-            ? cashOutValue(exitMode, lot.remainingCost, lot.remainingQty, currentPrice)
+            ? cashOutValue(lotExitMode, lot.remainingCost, lot.remainingQty, currentPrice)
             : null,
         cashOutAtTarget:
           lotTargetPrice > 0
-            ? cashOutValue(exitMode, lot.remainingCost, lot.remainingQty, lotTargetPrice)
+            ? cashOutValue(lotExitMode, lot.remainingCost, lot.remainingQty, lotTargetPrice)
             : 0,
         remainingQtyAtCurrent,
         remainingValueAtCurrent:
@@ -132,6 +146,7 @@ function buildPosition(
     currentValue,
     targetProgressPct,
     readyLotCount: readyLots.length,
+    breakEvenLotCount: lotViews.filter((lot) => lot.isBreakEven).length,
     lotCount: lotViews.length,
     isReady: readyLots.length > 0,
     readyCost,

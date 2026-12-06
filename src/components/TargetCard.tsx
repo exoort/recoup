@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Crosshair, Target } from 'lucide-react';
+import { Crosshair, Target, Wrench } from 'lucide-react';
 import type { ExitMode } from '../domain/types';
 import { useI18n } from '../i18n';
 import { NumberField } from './NumberField';
@@ -11,6 +11,8 @@ interface TargetCardProps {
   onChangeExitMode: (mode: ExitMode) => void;
   readyLotCount: number;
   lotCount: number;
+  breakEvenLotCount: number;
+  onClearBreakEvenLots: () => void;
 }
 
 const PRESETS = [10, 20, 50];
@@ -22,6 +24,8 @@ export function TargetCard({
   onChangeExitMode,
   readyLotCount,
   lotCount,
+  breakEvenLotCount,
+  onClearBreakEvenLots,
 }: TargetCardProps) {
   const { t, formatPercent } = useI18n();
   const rangeValue = Math.min(100, Math.max(5, value));
@@ -109,16 +113,39 @@ export function TargetCard({
         {t(isProfitMode ? 'target.explainerProfit' : 'target.explainer')}
       </p>
 
+      {breakEvenLotCount > 0 && (
+        <div className="target-fix-note">
+          <span>
+            <Wrench size={13} />
+            {t('target.fixNote', { count: breakEvenLotCount })}
+          </span>
+          <button
+            type="button"
+            className="link-button link-button--muted"
+            onClick={onClearBreakEvenLots}
+          >
+            {t('target.clearFixes')}
+          </button>
+        </div>
+      )}
+
       <div className="target-status">
         <span className="target-status-icon">
           <Crosshair size={16} />
         </span>
         <span>
           {readyLotCount > 0 ? (
-            t(isProfitMode ? 'target.readyProfit' : 'target.ready', {
-              ready: readyLotCount,
-              total: lotCount,
-            })
+            breakEvenLotCount > 0 && isProfitMode ? (
+              t('target.readyMixed', {
+                ready: readyLotCount,
+                total: lotCount,
+              })
+            ) : (
+              t(isProfitMode ? 'target.readyProfit' : 'target.ready', {
+                ready: readyLotCount,
+                total: lotCount,
+              })
+            )
           ) : (
             t('target.nothingYet', {
               percent: formatPercent(value, { signed: false }),

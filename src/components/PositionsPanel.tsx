@@ -6,6 +6,7 @@ import {
   PencilLine,
   RotateCcw,
   ShieldCheck,
+  Wrench,
   X,
 } from 'lucide-react';
 import type { ExitMode, LotView, PositionView } from '../domain/types';
@@ -22,6 +23,7 @@ interface PositionsPanelProps {
   warnings: string[];
   manualPrices: Record<string, number>;
   onSetManualPrice: (symbol: string, price: number | null) => void;
+  onToggleBreakEvenLot: (lotId: string) => void;
   marketStatus: MarketStatus;
   marketUpdatedAt: number | null;
   deployableUsdt: number;
@@ -35,6 +37,7 @@ export function PositionsPanel({
   warnings,
   manualPrices,
   onSetManualPrice,
+  onToggleBreakEvenLot,
   marketStatus,
   marketUpdatedAt,
   deployableUsdt,
@@ -114,10 +117,6 @@ export function PositionsPanel({
           const metadata = getAssetMetadata(position.baseAsset);
           const hasPrice = position.currentPrice !== null;
           const targetGain = formatPercent(targetPct, { signed: false });
-          const insufficientGain =
-            hasPrice && !position.isReady && position.currentPrice
-              ? Math.max(0, (position.targetPrice / position.currentPrice - 1) * 100)
-              : null;
           const closestLot = position.lots.reduce<LotView | null>((closest, lot) => {
             if (!closest) return lot;
             return (lot.requiredRisePct ?? Number.POSITIVE_INFINITY) <
@@ -125,6 +124,49 @@ export function PositionsPanel({
               ? lot
               : closest;
           }, null);
+          const insufficientGain =
+            hasPrice && !position.isReady && closestLot?.requiredRisePct != null
+              ? Math.max(0, closestLot.requiredRisePct)
+              : null;
+          const allBreakEven =
+            position.lotCount > 0 && position.breakEvenLotCount === position.lotCount;
+          const targetLine =
+            position.breakEvenLotCount === 0
+              ? t('positions.targetLine', { percent: targetGain })
+              : allBreakEven
+                ? t('positions.targetLineBreakEven')
+                : t('positions.targetLineMixed', {
+                    percent: targetGain,
+                    fixed: position.breakEvenLotCount,
+                  });
+          const readyBreakEvenCount = position.lots.filter(
+            (lot) => lot.isReady && lot.isBreakEven,
+          ).length;
+          const readyProfitCount = position.readyLotCount - readyBreakEvenCount;
+          const readyCopyKey =
+            isProfitMode && readyBreakEvenCount > 0 && readyProfitCount > 0
+              ? 'positions.sellMixed'
+              : readyBreakEvenCount > 0 || !isProfitMode
+                ? 'positions.sellRecover'
+                : 'positions.sellProfit';
+          const sellColumnKey =
+            isProfitMode && position.breakEvenLotCount > 0
+              ? 'positions.colSellMixed'
+              : isProfitMode
+                ? 'positions.colSellProfit'
+                : 'positions.colSellRecover';
+          const nextCopyKey =
+            closestLot?.isBreakEven
+              ? 'positions.nextBreakEven'
+              : isProfitMode
+                ? 'positions.nextAtTargetProfit'
+                : 'positions.nextAtTarget';
+          const unfixedLosingLots = position.lots.filter(
+            (lot) =>
+              !lot.isBreakEven &&
+              lot.currentPrice !== null &&
+              lot.currentPrice < lot.remainingCost / lot.remainingQty,
+          );
 
           return (
             <article
@@ -184,9 +226,7 @@ export function PositionsPanel({
 
                 <span className="position-target">
                   <span className="target-line">
-                    <span>
-                      {t('positions.targetLine', { percent: targetGain })}
-                    </span>
+                    <span>{targetLine}</span>
                     {position.readyLotCount > 0 ? (
                       <span className="ready-count">
                         {t('positions.readyFraction', {
@@ -223,32 +263,24 @@ export function PositionsPanel({
                   </span>
                   <span className="target-recover-line">
                     {position.readyLotCount > 0 ? (
-                      t(
-                        isProfitMode ? 'positions.sellProfit' : 'positions.sellRecover',
-                        {
-                          quantity: formatQuantity(
-                            position.readySellQty,
-                            position.baseAsset,
-                          ),
-                          amount: formatUsdt(position.readyCashOut),
-                          quote: position.quoteAsset,
-                        },
-                      )
+                      t(readyCopyKey, {
+                        quantity: formatQuantity(
+                          position.readySellQty,
+                          position.baseAsset,
+                        ),
+                        amount: formatUsdt(position.readyCashOut),
+                        quote: position.quoteAsset,
+                      })
                     ) : position.currentPrice && closestLot ? (
-                      t(
-                        isProfitMode
-                          ? 'positions.nextAtTargetProfit'
-                          : 'positions.nextAtTarget',
-                        {
-                          target: targetGain,
-                          quantity: formatQuantity(
-                            closestLot.sellQtyAtTarget,
-                            position.baseAsset,
-                          ),
-                          amount: formatUsdt(closestLot.cashOutAtTarget),
-                          quote: position.quoteAsset,
-                        },
-                      )
+                      t(nextCopyKey, {
+                        target: targetGain,
+                        quantity: formatQuantity(
+                          closestLot.sellQtyAtTarget,
+                          position.baseAsset,
+                        ),
+                        amount: formatUsdt(closestLot.cashOutAtTarget),
+                        quote: position.quoteAsset,
+                      })
                     ) : (
                       t('positions.waitingPrice')
                     )}
@@ -269,6 +301,22 @@ export function PositionsPanel({
                         {t('positions.buyOrders')}
                       </div>
                       <p>{t('positions.lotsNote')}</p>
+                      {unfixedLosingLots.length > 0 && (
+                        <button
+                          type="button"
+                          className="link-button link-button--muted detail-fix-button"
+                          onClick={() =>
+                            unfixedLosingLots.forEach((lot) =>
+                              onToggleBreakEvenLot(lot.id),
+                            )
+                          }
+                        >
+                          <Wrench size={13} />
+                          {t('positions.fixLosing', {
+                            count: unfixedLosingLots.length,
+                          })}
+                        </button>
+                      )}
                     </div>
                     <ManualPriceControl
                       symbol={position.symbol}
@@ -294,7 +342,7 @@ export function PositionsPanel({
                       <span role="columnheader">{t('positions.colPnl')}</span>
                       <span role="columnheader">{t('positions.colTarget')}</span>
                       <span role="columnheader">
-                        {t(isProfitMode ? 'positions.colSellProfit' : 'positions.colSellRecover')}
+                        {t(sellColumnKey)}
                       </span>
                     </div>
                     {position.lots.map((lot) => (
@@ -304,6 +352,7 @@ export function PositionsPanel({
                         baseAsset={position.baseAsset}
                         quoteAsset={position.quoteAsset}
                         exitMode={exitMode}
+                        onToggleBreakEvenLot={onToggleBreakEvenLot}
                       />
                     ))}
                   </div>
@@ -328,11 +377,13 @@ function LotRow({
   baseAsset,
   quoteAsset,
   exitMode,
+  onToggleBreakEvenLot,
 }: {
   lot: LotView;
   baseAsset: string;
   quoteAsset: string;
   exitMode: ExitMode;
+  onToggleBreakEvenLot: (lotId: string) => void;
 }) {
   const {
     t,
@@ -346,10 +397,16 @@ function LotRow({
   } = useI18n();
   const isPositive = (lot.gainPct ?? 0) >= 0;
   const isProfitMode = exitMode === 'profit';
+  const recoversCost = lot.isBreakEven || !isProfitMode;
+  const entryPrice = lot.remainingCost / lot.remainingQty;
+  const isLosing = lot.currentPrice !== null && lot.currentPrice < entryPrice;
   const boughtQty = formatQuantity(lot.originalQty);
 
   return (
-    <div className={`lot-row${lot.isReady ? ' is-ready' : ''}`} role="row">
+    <div
+      className={`lot-row${lot.isReady ? ' is-ready' : ''}${lot.isBreakEven ? ' is-break-even' : ''}`}
+      role="row"
+    >
       <div className="lot-cell lot-order" role="cell">
         <span className="cell-label">{t('positions.colBuyOrder')}</span>
         <strong>{formatQuantity(lot.remainingQty, baseAsset)}</strong>
@@ -368,7 +425,7 @@ function LotRow({
 
       <div className="lot-cell" role="cell">
         <span className="cell-label">{t('positions.colEntry')}</span>
-        <strong>{formatPrice(lot.remainingCost / lot.remainingQty)}</strong>
+        <strong>{formatPrice(entryPrice)}</strong>
         <small>{quoteAsset}</small>
       </div>
 
@@ -409,6 +466,20 @@ function LotRow({
         ) : (
           <span className="lot-status">{t('positions.noLivePrice')}</span>
         )}
+        {(lot.isBreakEven || isLosing) && (
+          <button
+            type="button"
+            className={`lot-fix-toggle${lot.isBreakEven ? ' is-active' : ''}`}
+            aria-pressed={lot.isBreakEven}
+            aria-label={t(
+              lot.isBreakEven ? 'positions.unfixLotAria' : 'positions.fixLotAria',
+            )}
+            onClick={() => onToggleBreakEvenLot(lot.id)}
+          >
+            <Wrench size={10} />
+            {t(lot.isBreakEven ? 'positions.fixedLot' : 'positions.fixLot')}
+          </button>
+        )}
       </div>
 
       <div
@@ -416,7 +487,7 @@ function LotRow({
         role="cell"
       >
         <span className="cell-label">
-          {t(isProfitMode ? 'positions.colSellProfit' : 'positions.colSellRecover')}
+          {t(recoversCost ? 'positions.colSellRecover' : 'positions.colSellProfit')}
         </span>
         {lot.isReady ? (
           <>
@@ -426,7 +497,7 @@ function LotRow({
               })}
             </strong>
             <small className="recovery-return">
-              {t(isProfitMode ? 'positions.profitBack' : 'positions.recoverBack', {
+              {t(recoversCost ? 'positions.recoverBack' : 'positions.profitBack', {
                 amount: formatUsdt(lot.cashOutAtCurrent),
                 quote: quoteAsset,
               })}
@@ -445,7 +516,7 @@ function LotRow({
               })}
             </strong>
             <small>
-              {t(isProfitMode ? 'positions.locksIn' : 'positions.recovers', {
+              {t(recoversCost ? 'positions.recovers' : 'positions.locksIn', {
                 amount: formatUsdt(lot.cashOutAtTarget),
                 quote: quoteAsset,
               })}

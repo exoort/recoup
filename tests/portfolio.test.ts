@@ -241,6 +241,90 @@ describe('buildPositionViews', () => {
     expect(older.remainingValueAtCurrent).toBeCloseTo(130);
   });
 
+  it('fixes only the selected buy order at break-even', () => {
+    const trades = [
+      trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),
+      trade({ id: 'b2', tradedAt: 2, side: 'BUY', price: 200, quantity: 1, total: 200 }),
+    ];
+    const { lots } = buildOpenLots(trades);
+    const [position] = buildPositionViews(lots, { BTCUSDT: 110 }, 20, 'recover', [
+      'lot_b1',
+    ]);
+
+    expect(position.breakEvenLotCount).toBe(1);
+    expect(position.readyLotCount).toBe(1);
+    expect(position.readyCashOut).toBeCloseTo(100);
+    expect(position.readySellQty).toBeCloseTo(100 / 110);
+
+    const older = position.lots.find((lot) => lot.sourceTradeId === 'b1');
+    const newer = position.lots.find((lot) => lot.sourceTradeId === 'b2');
+    expect(older).toMatchObject({
+      isBreakEven: true,
+      isReady: true,
+      targetPrice: 100,
+    });
+    expect(older?.sellQtyAtCurrent).toBeCloseTo(100 / 110);
+    expect(older?.cashOutAtCurrent).toBeCloseTo(100);
+    expect(newer).toMatchObject({
+      isBreakEven: false,
+      isReady: false,
+      targetPrice: 240,
+    });
+  });
+
+  it('closes a break-even fix at its entry with no gain or loss', () => {
+    const trades = [
+      trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),
+    ];
+    const { lots } = buildOpenLots(trades);
+    const [position] = buildPositionViews(lots, { BTCUSDT: 100 }, 20, 'recover', [
+      'lot_b1',
+    ]);
+    const [lot] = position.lots;
+
+    expect(lot.isBreakEven).toBe(true);
+    expect(lot.isReady).toBe(true);
+    expect(lot.sellQtyAtCurrent).toBeCloseTo(1);
+    expect(lot.cashOutAtCurrent).toBeCloseTo(100);
+    expect(lot.remainingQtyAtCurrent).toBeCloseTo(0);
+  });
+
+  it('recovers cost for a break-even fix even in profit-only mode', () => {
+    const trades = [
+      trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),
+    ];
+    const { lots } = buildOpenLots(trades);
+    const [position] = buildPositionViews(lots, { BTCUSDT: 110 }, 20, 'profit', [
+      'lot_b1',
+    ]);
+    const [lot] = position.lots;
+
+    expect(lot.isBreakEven).toBe(true);
+    expect(lot.sellQtyAtCurrent).toBeCloseTo(100 / 110);
+    expect(lot.cashOutAtCurrent).toBeCloseTo(100);
+    expect(lot.remainingQtyAtCurrent).toBeCloseTo(1 - 100 / 110);
+    expect(lot.remainingValueAtCurrent).toBeCloseTo(10);
+  });
+
+  it('leaves free upside when a break-even fix trades above its entry', () => {
+    const trades = [
+      trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),
+    ];
+    const { lots } = buildOpenLots(trades);
+    const [position] = buildPositionViews(lots, { BTCUSDT: 160 }, 20, 'recover', [
+      'lot_b1',
+    ]);
+    const [lot] = position.lots;
+
+    expect(lot.isBreakEven).toBe(true);
+    expect(lot.sellQtyAtCurrent).toBeCloseTo(100 / 160);
+    expect(lot.cashOutAtCurrent).toBeCloseTo(100);
+    expect(lot.remainingQtyAtCurrent).toBeCloseTo(1 - 100 / 160);
+    expect(lot.remainingValueAtCurrent).toBeCloseTo(60);
+    expect(lot.sellQtyAtTarget).toBeCloseTo(1);
+    expect(lot.cashOutAtTarget).toBeCloseTo(100);
+  });
+
   it('sells only the profit in profit-only mode', () => {
     const trades = [
       trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),

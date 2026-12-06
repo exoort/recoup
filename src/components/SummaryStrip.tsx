@@ -21,6 +21,7 @@ interface SummaryStripProps {
   readyCashOut: number;
   readyLotCount: number;
   readyAssetCount: number;
+  breakEvenReadyCount: number;
   onOpenReadyOrders: () => void;
 }
 
@@ -35,11 +36,16 @@ export function SummaryStrip({
   readyCashOut,
   readyLotCount,
   readyAssetCount,
+  breakEvenReadyCount,
   onOpenReadyOrders,
 }: SummaryStripProps) {
   const { t, counted, formatPercent, formatUsdt, formatUsdtSigned } = useI18n();
   const isProfit = (pnl ?? 0) >= 0;
   const allPriced = pricedCount === positionCount;
+  const readyLabel =
+    exitMode === 'profit' && breakEvenReadyCount > 0
+      ? t('summary.readyMixed')
+      : t(exitMode === 'profit' ? 'summary.readyForProfit' : 'summary.readyToRecoup');
 
   return (
     <section className="summary-strip" aria-label={t('summary.aria')}>
@@ -98,20 +104,32 @@ export function SummaryStrip({
         className="metric metric--ready metric--ready-button"
         onClick={onOpenReadyOrders}
         aria-haspopup="dialog"
-        title={t(exitMode === 'profit' ? 'recoup.openHintProfit' : 'recoup.openHint')}
+        title={t(
+          exitMode !== 'profit'
+            ? 'recoup.openHint'
+            : breakEvenReadyCount > 0
+              ? 'recoup.openHintMixed'
+              : 'recoup.openHintProfit',
+        )}
       >
         <span className="metric-heading">
           <Sparkles size={15} />
-          {t(exitMode === 'profit' ? 'summary.readyForProfit' : 'summary.readyToRecoup')}
+          {readyLabel}
           <ChevronRight size={15} className="metric-open-icon" aria-hidden="true" />
         </span>
         <span className="metric-value">{formatUsdt(readyCashOut)}</span>
         <span className="metric-foot">
           {readyLotCount > 0
-            ? t('summary.readyFoot', {
-                orders: readyLotCount,
-                assets: readyAssetCount,
-              })
+            ? breakEvenReadyCount > 0
+              ? t('summary.readyFootFixes', {
+                  orders: readyLotCount,
+                  assets: readyAssetCount,
+                  fixes: breakEvenReadyCount,
+                })
+              : t('summary.readyFoot', {
+                  orders: readyLotCount,
+                  assets: readyAssetCount,
+                })
             : t('summary.noneAtTarget')}
         </span>
       </button>

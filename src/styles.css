@@ -1149,6 +1149,40 @@ ul {
   line-height: 1.62;
 }
 
+.target-fix-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+  padding: 8px 10px;
+  border: 1px solid rgba(217, 255, 87, 0.18);
+  border-radius: 9px;
+  background: rgba(217, 255, 87, 0.06);
+  color: rgba(244, 241, 232, 0.7);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.target-fix-note > span {
+  display: inline-flex;
+  min-width: 150px;
+  flex: 1;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.target-fix-note > span svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--lime);
+}
+
+.target-fix-note .link-button {
+  color: var(--lime);
+  font-size: 10px;
+}
+
 .target-status {
   display: flex;
   align-items: flex-start;
@@ -1729,6 +1763,12 @@ ul {
   font-size: 10px;
 }
 
+.detail-fix-button {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 10px;
+}
+
 .manual-price-control {
   display: flex;
   align-items: center;
@@ -1893,6 +1933,19 @@ ul {
   text-transform: uppercase;
 }
 
+.fix-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #f1f8dc;
+  color: #567528;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .lot-bought-qty {
   color: var(--muted);
   font-size: 8px;
@@ -1929,6 +1982,39 @@ ul {
   background: #f1f8dc;
   color: #567528;
   font-weight: 800;
+}
+
+.lot-row.is-break-even {
+  box-shadow: inset 2px 0 0 #c9d98a;
+}
+
+.lot-fix-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 7.5px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lot-fix-toggle:hover {
+  border-color: #b9c77e;
+  color: var(--ink-soft);
+}
+
+.lot-fix-toggle.is-active {
+  border-color: #dce9b6;
+  background: #f1f8dc;
+  color: #567528;
 }
 
 .lot-recovery strong {
@@ -4452,6 +4538,17 @@ ul {
   min-width: 0;
   flex-direction: column;
   gap: 1px;
+}
+
+.recoup-symbol {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.recoup-symbol strong {
+  min-width: 0;
 }
 
 .recoup-market strong {

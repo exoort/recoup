@@ -82,7 +82,7 @@ export const uk: Record<MessageKey, string> = {
   'app.toast.installed': 'Recoup встановлено на цей пристрій.',
   'app.confirm.title': 'Видалити всі локальні дані?',
   'app.confirm.description':
-    'Це видалить імпортовані ордери, збережений план, ручні ціни та налаштування коштів із цього браузера. Скасувати дію неможливо.',
+    'Це видалить імпортовані ордери, збережений план, ручні ціни, фіксації на беззбитковості та налаштування коштів із цього браузера. Скасувати дію неможливо.',
   'app.confirm.confirmLabel': 'Очистити все',
 
   'portfolio.hero.line1': 'Знайте точно, коли',
@@ -108,6 +108,7 @@ export const uk: Record<MessageKey, string> = {
   'summary.unrealizedPnl': 'Нереалізований P&L',
   'summary.readyToRecoup': 'Готово до повернення',
   'summary.readyForProfit': 'Прибуток готовий',
+  'summary.readyMixed': 'Можна отримати',
   'summary.openPositions': 'Відкрито: {positions} · стейблкоїни',
   'summary.liveMarket': 'За живими ринковими цінами',
   'summary.pricedOf': 'Оцінено: {priced} з {total}',
@@ -115,18 +116,28 @@ export const uk: Record<MessageKey, string> = {
   'summary.pnlOnOpenCost': '{percent} від відкритої собівартості',
   'summary.pnlOnPricedCost': '{percent} від оціненої собівартості',
   'summary.readyFoot': 'Ордерів: {orders} · активів: {assets}',
+  'summary.readyFootFixes':
+    'Ордерів: {orders} · активів: {assets} · фіксів на 0%: {fixes}',
   'summary.noneAtTarget': 'Поки немає ордерів на купівлю за ціллю',
 
   'recoup.openHint': 'Відкрити ордери, готові до повернення',
   'recoup.openHintProfit': 'Відкрити ордери, готові до фіксації прибутку',
+  'recoup.openHintMixed': 'Відкрити готові ордери',
   'recoup.title': 'Готово до повернення',
   'recoup.titleProfit': 'Готово до фіксації прибутку',
+  'recoup.titleMixed': 'Готові ордери',
   'recoup.subtitle': 'Ордери на купівлю, що вже перевищили вашу ціль прибутку',
+  'recoup.subtitleFixes':
+    'Фікси на беззбитковості повертають початкову собівартість; інші ордери йдуть за вашою ціллю.',
   'recoup.summaryLabel': 'Можна повернути',
   'recoup.summaryLabelProfit': 'Можна зафіксувати',
+  'recoup.summaryLabelMixed': 'Можна отримати',
   'recoup.tableAria': 'Ордери на купівлю, готові повернути собівартість за живими цінами',
   'recoup.tableAriaProfit':
     'Ордери на купівлю, готові зафіксувати прибуток за живими цінами',
+  'recoup.tableAriaMixed':
+    'Ордери на купівлю, готові за живими цінами, включно з фіксами на 0%',
+  'recoup.fixTag': 'Фікс 0%',
   'recoup.colOrder': 'Ордер на купівлю',
   'recoup.colEntry': 'Вхід',
   'recoup.colMarket': 'Ринок',
@@ -162,8 +173,13 @@ export const uk: Record<MessageKey, string> = {
     '{ready} з {total} ордерів на купівлю вже можуть повернути собівартість.',
   'target.readyProfit':
     '{ready} з {total} ордерів на купівлю вже можуть зафіксувати прибуток.',
+  'target.readyMixed':
+    '{ready} з {total} ордерів на купівлю вже готові до виходу.',
   'target.nothingYet':
     'Поки нічого на {percent}. Живі ціни оновлюються автоматично.',
+  'target.fixNote':
+    'Фіксів на беззбитковості: {count}. Ціль вище застосовується до решти.',
+  'target.clearFixes': 'Очистити фікси',
 
   'cash.kicker': 'Вільні кошти',
   'cash.inReserve': 'У резерві',
@@ -186,16 +202,21 @@ export const uk: Record<MessageKey, string> = {
   'positions.readyCount': 'Готово: {ready}',
   'positions.manualTag': 'вручну',
   'positions.targetLine': 'Ціль +{percent}',
+  'positions.targetLineBreakEven': 'Ціль беззбитковості',
+  'positions.targetLineMixed': 'Ціль +{percent} · {fixed} на 0%',
   'positions.readyFraction': '{ready}/{total} готово',
   'positions.toGo': 'ще +{percent}',
   'positions.noLivePrice': 'Немає живої ціни',
   'positions.progressAria': 'Частка собівартості {asset} за ціллю',
   'positions.sellRecover': 'Продати {quantity} → повернути {amount} {quote}',
   'positions.sellProfit': 'Продати {quantity} → прибуток {amount} {quote}',
+  'positions.sellMixed': 'Продати {quantity} → {amount} {quote}',
   'positions.nextAtTarget':
     'Далі на +{target}: продати {quantity} → {amount} {quote}',
   'positions.nextAtTargetProfit':
     'Далі на +{target}: продати {quantity} → прибуток {amount} {quote}',
+  'positions.nextBreakEven':
+    'Далі на беззбитковості: продати {quantity} → повернути {amount} {quote}',
   'positions.waitingPrice': 'Очікуємо ринкову ціну',
   'positions.buyOrders': 'Ордери на купівлю',
   'positions.lotsNote': 'Кожен лот порівнюється з тією самою живою ринковою ціною.',
@@ -207,10 +228,16 @@ export const uk: Record<MessageKey, string> = {
   'positions.colTarget': 'Ціль',
   'positions.colSellRecover': 'Продати для повернення',
   'positions.colSellProfit': 'Продати для прибутку',
+  'positions.colSellMixed': 'Продати за ціллю',
   'positions.partiallySold': 'частково продано',
   'positions.ofBought': 'з {quantity} куплено',
   'positions.ready': 'Готово',
   'positions.needsRise': 'Потрібно +{percent}',
+  'positions.fixLot': 'Фікс 0%',
+  'positions.fixedLot': 'Фіксовано 0%',
+  'positions.fixLotAria': 'Зафіксувати цей ордер на беззбитковості, ціль 0%',
+  'positions.unfixLotAria': 'Зняти фіксацію цього ордера на беззбитковості',
+  'positions.fixLosing': 'Зафіксувати збиткові ({count})',
   'positions.sellQty': 'Продати {quantity}',
   'positions.recoverBack': '→ повернути {amount} {quote}',
   'positions.profitBack': '→ прибуток {amount} {quote}',
