@@ -224,8 +224,9 @@ describe('buildPositionViews', () => {
     expect(position.pnlPct).toBeCloseTo(53.333, 2);
     expect(position.readyLotCount).toBe(1);
     expect(position.isReady).toBe(true);
-    expect(position.recoverableCost).toBe(100);
-    expect(position.recoverSellQty).toBeCloseTo(100 / 230);
+    expect(position.readyCost).toBe(100);
+    expect(position.readyCashOut).toBe(100);
+    expect(position.readySellQty).toBeCloseTo(100 / 230);
     expect(position.targetProgressPct).toBeCloseTo(100 / 3);
 
     const [newer, older] = position.lots;
@@ -234,8 +235,34 @@ describe('buildPositionViews', () => {
     expect(newer.sellQtyAtCurrent).toBeNull();
     expect(older.isReady).toBe(true);
     expect(older.sellQtyAtCurrent).toBeCloseTo(100 / 230);
+    expect(older.cashOutAtCurrent).toBeCloseTo(100);
+    expect(older.cashOutAtTarget).toBeCloseTo(100);
     expect(older.remainingQtyAtCurrent).toBeCloseTo(1 - 100 / 230);
     expect(older.remainingValueAtCurrent).toBeCloseTo(130);
+  });
+
+  it('sells only the profit in profit-only mode', () => {
+    const trades = [
+      trade({ id: 'b1', tradedAt: 1, side: 'BUY', price: 100, quantity: 1, total: 100 }),
+      trade({ id: 'b2', tradedAt: 2, side: 'BUY', price: 200, quantity: 1, total: 200 }),
+    ];
+    const { lots } = buildOpenLots(trades);
+    const [position] = buildPositionViews(lots, { BTCUSDT: 230 }, 20, 'profit');
+
+    expect(position.readyLotCount).toBe(1);
+    expect(position.readyCost).toBe(100);
+    expect(position.readyCashOut).toBeCloseTo(130);
+    expect(position.readySellQty).toBeCloseTo(130 / 230);
+
+    const older = position.lots.find((lot) => lot.sourceTradeId === 'b1');
+    const newer = position.lots.find((lot) => lot.sourceTradeId === 'b2');
+    expect(older).toMatchObject({ isReady: true });
+    expect(older?.sellQtyAtTarget).toBeCloseTo(1 - 100 / 120);
+    expect(older?.cashOutAtTarget).toBeCloseTo(20);
+    expect(older?.cashOutAtCurrent).toBeCloseTo(130);
+    expect(older?.remainingQtyAtCurrent).toBeCloseTo(100 / 230);
+    expect(older?.remainingValueAtCurrent).toBeCloseTo(100);
+    expect(newer).toMatchObject({ isReady: false, cashOutAtCurrent: null });
   });
 
   it('keeps the quote asset and recovery math in USDC', () => {
@@ -259,8 +286,9 @@ describe('buildPositionViews', () => {
 
     expect(position.quoteAsset).toBe('USDC');
     expect(position.cost).toBe(2004);
-    expect(position.recoverableCost).toBe(2004);
-    expect(position.recoverSellQty).toBeCloseTo(2004 / 2500);
+    expect(position.readyCost).toBe(2004);
+    expect(position.readyCashOut).toBe(2004);
+    expect(position.readySellQty).toBeCloseTo(2004 / 2500);
   });
 
   it('reaches full recovery progress only when every open lot is ready', () => {
@@ -287,7 +315,8 @@ describe('buildPositionViews', () => {
     expect(position.currentPrice).toBeNull();
     expect(position.pnl).toBeNull();
     expect(position.isReady).toBe(false);
-    expect(position.recoverableCost).toBe(0);
+    expect(position.readyCost).toBe(0);
+    expect(position.readyCashOut).toBe(0);
     expect(position.targetPrice).toBe(120);
     expect(position.targetProgressPct).toBe(0);
   });

@@ -1,8 +1,9 @@
-import type { AllocationMode, LadderTranche } from '../domain/types';
+import type { AllocationMode, ExitMode, LadderTranche } from '../domain/types';
 import { clampNumber } from '../domain/format';
 
 export interface AppSettings {
   profitTargetPct: number;
+  exitMode: ExitMode;
   availableUsdt: number;
   reserveUsdt: number;
   maxAssetSharePct: number;
@@ -17,6 +18,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   profitTargetPct: 20,
+  exitMode: 'recover',
   availableUsdt: 0,
   reserveUsdt: 0,
   maxAssetSharePct: 35,
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 const ALLOCATION_MODES: AllocationMode[] = ['balanced', 'deepest', 'equal', 'manual'];
+const EXIT_MODES: ExitMode[] = ['recover', 'profit'];
 
 function asNumber(value: unknown, fallback: number, min: number, max: number): number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -81,6 +84,9 @@ export function normalizeSettings(value: unknown): AppSettings {
   const mode = ALLOCATION_MODES.includes(raw.allocationMode as AllocationMode)
     ? (raw.allocationMode as AllocationMode)
     : DEFAULT_SETTINGS.allocationMode;
+  const exitMode = EXIT_MODES.includes(raw.exitMode as ExitMode)
+    ? (raw.exitMode as ExitMode)
+    : DEFAULT_SETTINGS.exitMode;
   const availableUsdt = asNumber(raw.availableUsdt, 0, 0, 1_000_000_000_000);
   const reserveUsdt = Math.min(
     availableUsdt,
@@ -89,6 +95,7 @@ export function normalizeSettings(value: unknown): AppSettings {
 
   return {
     profitTargetPct: asNumber(raw.profitTargetPct, DEFAULT_SETTINGS.profitTargetPct, 0, 500),
+    exitMode,
     availableUsdt,
     reserveUsdt,
     maxAssetSharePct: asNumber(

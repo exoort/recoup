@@ -56,8 +56,14 @@ export default function App() {
     [market.prices, settings.manualPrices],
   );
   const positions = useMemo(
-    () => buildPositionViews(portfolio.lots, prices, settings.profitTargetPct),
-    [portfolio.lots, prices, settings.profitTargetPct],
+    () =>
+      buildPositionViews(
+        portfolio.lots,
+        prices,
+        settings.profitTargetPct,
+        settings.exitMode,
+      ),
+    [portfolio.lots, prices, settings.profitTargetPct, settings.exitMode],
   );
 
   const deployableUsdt = calculateDeployable(
@@ -241,7 +247,9 @@ export default function App() {
             warnings={portfolio.warnings}
             hasTrades={hasTrades}
             targetPct={settings.profitTargetPct}
+            exitMode={settings.exitMode}
             onChangeTarget={(value) => updateSettings({ profitTargetPct: value })}
+            onChangeExitMode={(value) => updateSettings({ exitMode: value })}
             manualPrices={settings.manualPrices}
             onSetManualPrice={handleSetManualPrice}
             availableUsdt={settings.availableUsdt}

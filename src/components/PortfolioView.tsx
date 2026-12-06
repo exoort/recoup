@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, FileSpreadsheet, Sparkles } from 'lucide-react';
-import type { PositionView, SellOrderView } from '../domain/types';
+import type { ExitMode, PositionView, SellOrderView } from '../domain/types';
 import type { MarketStatus } from '../hooks/useMarketPrices';
 import { useI18n } from '../i18n';
 import { CashCard } from './CashCard';
@@ -19,7 +19,9 @@ interface PortfolioViewProps {
   warnings: string[];
   hasTrades: boolean;
   targetPct: number;
+  exitMode: ExitMode;
   onChangeTarget: (value: number) => void;
+  onChangeExitMode: (value: ExitMode) => void;
   manualPrices: Record<string, number>;
   onSetManualPrice: (symbol: string, price: number | null) => void;
   availableUsdt: number;
@@ -41,7 +43,9 @@ export function PortfolioView({
   warnings,
   hasTrades,
   targetPct,
+  exitMode,
   onChangeTarget,
+  onChangeExitMode,
   manualPrices,
   onSetManualPrice,
   availableUsdt,
@@ -69,8 +73,8 @@ export function PortfolioView({
     );
     const pnl = priced.reduce((sum, position) => sum + (position.pnl ?? 0), 0);
     const pnlPct = pricedCost > 0 ? (pnl / pricedCost) * 100 : null;
-    const readyCost = positions.reduce(
-      (sum, position) => sum + position.recoverableCost,
+    const readyCashOut = positions.reduce(
+      (sum, position) => sum + position.readyCashOut,
       0,
     );
     const readyLotCount = positions.reduce(
@@ -84,7 +88,7 @@ export function PortfolioView({
       marketValue: priced.length > 0 ? marketValue : null,
       pnl: priced.length > 0 ? pnl : null,
       pnlPct,
-      readyCost,
+      readyCashOut,
       readyLotCount,
       readyAssetCount,
       pricedCount: priced.length,
@@ -110,10 +114,15 @@ export function PortfolioView({
           </h1>
           <p>
             {hasPositions
-              ? t('portfolio.intro.positions', {
-                  assets: counted('common.asset', positions.length),
-                  orders: counted('common.buyOrder', totalLots),
-                })
+              ? t(
+                  exitMode === 'profit'
+                    ? 'portfolio.intro.positionsProfit'
+                    : 'portfolio.intro.positions',
+                  {
+                    assets: counted('common.asset', positions.length),
+                    orders: counted('common.buyOrder', totalLots),
+                  },
+                )
               : t('portfolio.intro.empty')}
           </p>
         </div>
@@ -150,7 +159,8 @@ export function PortfolioView({
             marketValue={summary.marketValue}
             pnl={summary.pnl}
             pnlPct={summary.pnlPct}
-            readyCost={summary.readyCost}
+            exitMode={exitMode}
+            readyCashOut={summary.readyCashOut}
             readyLotCount={summary.readyLotCount}
             readyAssetCount={summary.readyAssetCount}
             onOpenReadyOrders={() => setReadyOrdersOpen(true)}
@@ -160,7 +170,9 @@ export function PortfolioView({
             <aside className="dashboard-sidebar">
               <TargetCard
                 value={targetPct}
+                exitMode={exitMode}
                 onChange={onChangeTarget}
+                onChangeExitMode={onChangeExitMode}
                 readyLotCount={summary.readyLotCount}
                 lotCount={totalLots}
               />
@@ -176,6 +188,7 @@ export function PortfolioView({
               <PositionsPanel
                 positions={positions}
                 targetPct={targetPct}
+                exitMode={exitMode}
                 warnings={warnings}
                 manualPrices={manualPrices}
                 onSetManualPrice={onSetManualPrice}
@@ -193,6 +206,7 @@ export function PortfolioView({
       {readyOrdersOpen && (
         <ReadyToRecoupDialog
           positions={positions}
+          exitMode={exitMode}
           onClose={() => setReadyOrdersOpen(false)}
         />
       )}

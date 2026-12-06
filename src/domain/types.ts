@@ -1,5 +1,6 @@
 export type TradeSide = 'BUY' | 'SELL';
 export type TradeSourceType = 'order-history' | 'trade-history' | 'csv' | 'demo';
+export type ExitMode = 'recover' | 'profit';
 
 export const SUPPORTED_QUOTES = ['USDT', 'USDC'] as const;
 export type SupportedQuote = (typeof SUPPORTED_QUOTES)[number];
@@ -100,6 +101,8 @@ export interface LotView extends OpenLot {
   requiredRisePct: number | null;
   sellQtyAtCurrent: number | null;
   sellQtyAtTarget: number;
+  cashOutAtCurrent: number | null;
+  cashOutAtTarget: number;
   remainingQtyAtCurrent: number | null;
   remainingValueAtCurrent: number | null;
 }
@@ -121,8 +124,9 @@ export interface PositionView {
   readyLotCount: number;
   lotCount: number;
   isReady: boolean;
-  recoverableCost: number;
-  recoverSellQty: number;
+  readyCost: number;
+  readyCashOut: number;
+  readySellQty: number;
   lots: LotView[];
 }
 

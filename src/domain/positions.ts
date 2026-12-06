@@ -1,4 +1,10 @@
-import { splitSymbol, type LotView, type OpenLot, type PositionView } from './types';
+import {
+  splitSymbol,
+  type ExitMode,
+  type LotView,
+  type OpenLot,
+  type PositionView,
+} from './types';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -8,10 +14,27 @@ function validPrice(price: number | undefined): number | null {
   return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : null;
 }
 
+function sellQuantity(
+  mode: ExitMode,
+  quantity: number,
+  cost: number,
+  price: number,
+): number {
+  const costQuantity = price > 0 ? cost / price : 0;
+  return mode === 'recover'
+    ? Math.min(quantity, costQuantity)
+    : Math.max(0, quantity - costQuantity);
+}
+
+function cashOutValue(mode: ExitMode, cost: number, quantity: number, price: number): number {
+  return mode === 'recover' ? cost : Math.max(0, quantity * price - cost);
+}
+
 export function buildPositionViews(
   lots: OpenLot[],
   prices: Record<string, number>,
   targetGainPct: number,
+  exitMode: ExitMode = 'recover',
 ): PositionView[] {
   const grouped = new Map<string, OpenLot[]>();
   lots.forEach((lot) => {
@@ -21,7 +44,9 @@ export function buildPositionViews(
   });
 
   return Array.from(grouped.entries())
-    .map(([symbol, symbolLots]) => buildPosition(symbol, symbolLots, validPrice(prices[symbol]), targetGainPct))
+    .map(([symbol, symbolLots]) =>
+      buildPosition(symbol, symbolLots, validPrice(prices[symbol]), targetGainPct, exitMode),
+    )
     .sort((left, right) => right.cost - left.cost || left.symbol.localeCompare(right.symbol));
 }
 
@@ -30,6 +55,7 @@ function buildPosition(
   lots: OpenLot[],
   currentPrice: number | null,
   targetGainPct: number,
+  exitMode: ExitMode,
 ): PositionView {
   const safeTarget = Number.isFinite(targetGainPct) ? Math.max(0, targetGainPct) : 0;
   const quantity = lots.reduce((sum, lot) => sum + lot.remainingQty, 0);
@@ -50,7 +76,10 @@ function buildPosition(
       const lotGainPct =
         currentPrice !== null && entryPrice > 0 ? (currentPrice / entryPrice - 1) * 100 : null;
       const isReady = currentPrice !== null && currentPrice >= lotTargetPrice;
-      const sellQtyAtCurrent = isReady && currentPrice !== null ? lot.remainingCost / currentPrice : null;
+      const sellQtyAtCurrent =
+        isReady && currentPrice !== null
+          ? sellQuantity(exitMode, lot.remainingQty, lot.remainingCost, currentPrice)
+          : null;
       const remainingQtyAtCurrent =
         sellQtyAtCurrent !== null ? Math.max(0, lot.remainingQty - sellQtyAtCurrent) : null;
 
@@ -63,7 +92,18 @@ function buildPosition(
         requiredRisePct:
           currentPrice !== null && !isReady ? (lotTargetPrice / currentPrice - 1) * 100 : null,
         sellQtyAtCurrent,
-        sellQtyAtTarget: lotTargetPrice > 0 ? lot.remainingCost / lotTargetPrice : 0,
+        sellQtyAtTarget:
+          lotTargetPrice > 0
+            ? sellQuantity(exitMode, lot.remainingQty, lot.remainingCost, lotTargetPrice)
+            : 0,
+        cashOutAtCurrent:
+          sellQtyAtCurrent !== null && currentPrice !== null
+            ? cashOutValue(exitMode, lot.remainingCost, lot.remainingQty, currentPrice)
+            : null,
+        cashOutAtTarget:
+          lotTargetPrice > 0
+            ? cashOutValue(exitMode, lot.remainingCost, lot.remainingQty, lotTargetPrice)
+            : 0,
         remainingQtyAtCurrent,
         remainingValueAtCurrent:
           remainingQtyAtCurrent !== null && currentPrice !== null
@@ -73,8 +113,8 @@ function buildPosition(
     });
 
   const readyLots = lotViews.filter((lot) => lot.isReady);
-  const recoverableCost = readyLots.reduce((sum, lot) => sum + lot.remainingCost, 0);
-  const targetProgressPct = cost > 0 ? clamp((recoverableCost / cost) * 100, 0, 100) : 0;
+  const readyCost = readyLots.reduce((sum, lot) => sum + lot.remainingCost, 0);
+  const targetProgressPct = cost > 0 ? clamp((readyCost / cost) * 100, 0, 100) : 0;
   const fallbackPair = splitSymbol(symbol);
 
   return {
@@ -94,8 +134,9 @@ function buildPosition(
     readyLotCount: readyLots.length,
     lotCount: lotViews.length,
     isReady: readyLots.length > 0,
-    recoverableCost,
-    recoverSellQty: readyLots.reduce((sum, lot) => sum + (lot.sellQtyAtCurrent ?? 0), 0),
+    readyCost,
+    readyCashOut: readyLots.reduce((sum, lot) => sum + (lot.cashOutAtCurrent ?? 0), 0),
+    readySellQty: readyLots.reduce((sum, lot) => sum + (lot.sellQtyAtCurrent ?? 0), 0),
     lots: lotViews,
   };
 }

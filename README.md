@@ -2,7 +2,8 @@
 
 Recoup is a privacy-first PWA for Binance spot traders. Import completed USDT and USDC orders,
 compare every open buy with the live market, review completed sells and their realized P&L, and
-see exactly how much crypto to sell to recover your original stablecoin spend.
+see exactly how much crypto to sell to recover your original stablecoin spend — or to take only
+the profit while leaving that spend invested.
 
 The app also includes a budget-aware dip plan for positions currently below their average entry.
 
@@ -22,10 +23,21 @@ The app also includes a budget-aware dip plan for positions currently below thei
 - Compares every open lot with the current market.
 - Highlights an order when it reaches the chosen profit target.
 - Shows the exact quantity to sell at the current price to recover that lot's original USDT or
-  USDC.
+  USDC, or to cash out only the profit.
 - Keeps the remaining crypto visible as upside.
 
-For an order with cost `C` and current price `P`, the recovery sell quantity is `C / P`.
+### Exit modes
+
+A single profit target drives both modes. When a lot reaches it, choose whether to:
+
+- **Recover cost** — sell `C / P` of the asset to return the lot's stablecoin cost; the rest stays
+  in the market as upside.
+- **Profit only** — sell `(Q × P − C) / P` to withdraw the gain and leave `C / P` of the asset
+  invested, so the original cost keeps riding.
+
+`C` is the lot's remaining cost, `Q` its remaining quantity, and `P` the current price. At the
+target price both modes sell a different slice of the same lot: recovery sells the principal,
+profit-only sells the gain.
 
 ### Dip planning
 
@@ -107,7 +119,7 @@ npm run icons
 
 1. Open the app.
 2. Use **Try a demo portfolio**, or import `examples/sample-binance-orders.csv`.
-3. Set a recovery target.
+3. Set a profit target and choose whether it recovers your cost or takes profit only.
 4. Expand a position to see order-level comparisons and the average-down calculator.
 5. Review **Sell orders** below the holdings for FIFO-matched proceeds and realized P&L.
 6. Open **Dip plan**, enter available stablecoins, and review the allocation and downside scenarios.
@@ -121,8 +133,8 @@ npm run icons
 - Last known prices are cached and labeled when stale.
 - The interface is available in English and Ukrainian. The language choice is saved locally and
   also localizes numbers, dates, CSV warnings, and planner messages.
-- Unit tests cover CSV parsing, FIFO lots and sell matching, fee handling, recovery math,
-  target-average math, and budget allocation.
+- Unit tests cover CSV parsing, FIFO lots and sell matching, fee handling, recovery and
+  profit-only exit math, target-average math, and budget allocation.
 - Responsive visual checks were done in Chromium at phone, tablet, and desktop widths.
 - The production app shell was verified after stopping the server, confirming the service worker
   can launch the installed app offline.

@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { LotView, PositionView } from '../domain/types';
+import type { ExitMode, LotView, PositionView } from '../domain/types';
 import type { MarketStatus } from '../hooks/useMarketPrices';
 import { useI18n } from '../i18n';
 import { getAssetMetadata } from '../lib/assets';
@@ -18,6 +18,7 @@ import { AverageDownCalculator } from './AverageDownCalculator';
 interface PositionsPanelProps {
   positions: PositionView[];
   targetPct: number;
+  exitMode: ExitMode;
   warnings: string[];
   manualPrices: Record<string, number>;
   onSetManualPrice: (symbol: string, price: number | null) => void;
@@ -30,6 +31,7 @@ interface PositionsPanelProps {
 export function PositionsPanel({
   positions,
   targetPct,
+  exitMode,
   warnings,
   manualPrices,
   onSetManualPrice,
@@ -57,6 +59,7 @@ export function PositionsPanel({
 
   const totalLots = positions.reduce((sum, position) => sum + position.lotCount, 0);
   const allPricesMissing = positions.every((position) => position.currentPrice === null);
+  const isProfitMode = exitMode === 'profit';
 
   return (
     <section className="positions-panel">
@@ -100,7 +103,9 @@ export function PositionsPanel({
           <span>{t('positions.columnAsset')}</span>
           <span>{t('positions.columnAvgMarket')}</span>
           <span>{t('positions.columnPnl')}</span>
-          <span>{t('positions.columnTarget')}</span>
+          <span>
+            {t(isProfitMode ? 'positions.columnTargetProfit' : 'positions.columnTarget')}
+          </span>
           <span />
         </div>
 
@@ -218,24 +223,32 @@ export function PositionsPanel({
                   </span>
                   <span className="target-recover-line">
                     {position.readyLotCount > 0 ? (
-                      t('positions.sellRecover', {
-                        quantity: formatQuantity(
-                          position.recoverSellQty,
-                          position.baseAsset,
-                        ),
-                        amount: formatUsdt(position.recoverableCost),
-                        quote: position.quoteAsset,
-                      })
+                      t(
+                        isProfitMode ? 'positions.sellProfit' : 'positions.sellRecover',
+                        {
+                          quantity: formatQuantity(
+                            position.readySellQty,
+                            position.baseAsset,
+                          ),
+                          amount: formatUsdt(position.readyCashOut),
+                          quote: position.quoteAsset,
+                        },
+                      )
                     ) : position.currentPrice && closestLot ? (
-                      t('positions.nextAtTarget', {
-                        target: targetGain,
-                        quantity: formatQuantity(
-                          closestLot.sellQtyAtTarget,
-                          position.baseAsset,
-                        ),
-                        amount: formatUsdt(closestLot.remainingCost),
-                        quote: position.quoteAsset,
-                      })
+                      t(
+                        isProfitMode
+                          ? 'positions.nextAtTargetProfit'
+                          : 'positions.nextAtTarget',
+                        {
+                          target: targetGain,
+                          quantity: formatQuantity(
+                            closestLot.sellQtyAtTarget,
+                            position.baseAsset,
+                          ),
+                          amount: formatUsdt(closestLot.cashOutAtTarget),
+                          quote: position.quoteAsset,
+                        },
+                      )
                     ) : (
                       t('positions.waitingPrice')
                     )}
@@ -280,7 +293,9 @@ export function PositionsPanel({
                       <span role="columnheader">{t('positions.colMarket')}</span>
                       <span role="columnheader">{t('positions.colPnl')}</span>
                       <span role="columnheader">{t('positions.colTarget')}</span>
-                      <span role="columnheader">{t('positions.colSellRecover')}</span>
+                      <span role="columnheader">
+                        {t(isProfitMode ? 'positions.colSellProfit' : 'positions.colSellRecover')}
+                      </span>
                     </div>
                     {position.lots.map((lot) => (
                       <LotRow
@@ -288,6 +303,7 @@ export function PositionsPanel({
                         lot={lot}
                         baseAsset={position.baseAsset}
                         quoteAsset={position.quoteAsset}
+                        exitMode={exitMode}
                       />
                     ))}
                   </div>
@@ -311,10 +327,12 @@ function LotRow({
   lot,
   baseAsset,
   quoteAsset,
+  exitMode,
 }: {
   lot: LotView;
   baseAsset: string;
   quoteAsset: string;
+  exitMode: ExitMode;
 }) {
   const {
     t,
@@ -327,6 +345,7 @@ function LotRow({
     formatUsdtSigned,
   } = useI18n();
   const isPositive = (lot.gainPct ?? 0) >= 0;
+  const isProfitMode = exitMode === 'profit';
   const boughtQty = formatQuantity(lot.originalQty);
 
   return (
@@ -396,7 +415,9 @@ function LotRow({
         className={`lot-cell lot-recovery${lot.isReady ? ' is-ready' : ''}`}
         role="cell"
       >
-        <span className="cell-label">{t('positions.colSellRecover')}</span>
+        <span className="cell-label">
+          {t(isProfitMode ? 'positions.colSellProfit' : 'positions.colSellRecover')}
+        </span>
         {lot.isReady ? (
           <>
             <strong>
@@ -405,8 +426,8 @@ function LotRow({
               })}
             </strong>
             <small className="recovery-return">
-              {t('positions.recoverBack', {
-                amount: formatUsdt(lot.remainingCost),
+              {t(isProfitMode ? 'positions.profitBack' : 'positions.recoverBack', {
+                amount: formatUsdt(lot.cashOutAtCurrent),
                 quote: quoteAsset,
               })}
             </small>
@@ -424,8 +445,8 @@ function LotRow({
               })}
             </strong>
             <small>
-              {t('positions.recovers', {
-                amount: formatUsdt(lot.remainingCost),
+              {t(isProfitMode ? 'positions.locksIn' : 'positions.recovers', {
+                amount: formatUsdt(lot.cashOutAtTarget),
                 quote: quoteAsset,
               })}
             </small>

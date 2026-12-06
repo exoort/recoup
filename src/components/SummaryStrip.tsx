@@ -7,6 +7,7 @@ import {
   Sparkles,
   WalletCards,
 } from 'lucide-react';
+import type { ExitMode } from '../domain/types';
 import { useI18n } from '../i18n';
 
 interface SummaryStripProps {
@@ -16,7 +17,8 @@ interface SummaryStripProps {
   marketValue: number | null;
   pnl: number | null;
   pnlPct: number | null;
-  readyCost: number;
+  exitMode: ExitMode;
+  readyCashOut: number;
   readyLotCount: number;
   readyAssetCount: number;
   onOpenReadyOrders: () => void;
@@ -29,7 +31,8 @@ export function SummaryStrip({
   marketValue,
   pnl,
   pnlPct,
-  readyCost,
+  exitMode,
+  readyCashOut,
   readyLotCount,
   readyAssetCount,
   onOpenReadyOrders,
@@ -95,14 +98,14 @@ export function SummaryStrip({
         className="metric metric--ready metric--ready-button"
         onClick={onOpenReadyOrders}
         aria-haspopup="dialog"
-        title={t('recoup.openHint')}
+        title={t(exitMode === 'profit' ? 'recoup.openHintProfit' : 'recoup.openHint')}
       >
         <span className="metric-heading">
           <Sparkles size={15} />
-          {t('summary.readyToRecoup')}
+          {t(exitMode === 'profit' ? 'summary.readyForProfit' : 'summary.readyToRecoup')}
           <ChevronRight size={15} className="metric-open-icon" aria-hidden="true" />
         </span>
-        <span className="metric-value">{formatUsdt(readyCost)}</span>
+        <span className="metric-value">{formatUsdt(readyCashOut)}</span>
         <span className="metric-foot">
           {readyLotCount > 0
             ? t('summary.readyFoot', {

@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Check, Sparkles, X } from 'lucide-react';
-import type { LotView, PositionView } from '../domain/types';
+import type { ExitMode, LotView, PositionView } from '../domain/types';
 import { useI18n } from '../i18n';
 import { AssetAvatar } from './AssetAvatar';
 
 interface ReadyToRecoupDialogProps {
   positions: PositionView[];
+  exitMode: ExitMode;
   onClose: () => void;
 }
 
@@ -16,6 +17,7 @@ interface ReadyOrder {
 
 export function ReadyToRecoupDialog({
   positions,
+  exitMode,
   onClose,
 }: ReadyToRecoupDialogProps) {
   const {
@@ -27,6 +29,7 @@ export function ReadyToRecoupDialog({
     formatQuantity,
     formatUsdt,
   } = useI18n();
+  const isProfitMode = exitMode === 'profit';
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -51,8 +54,8 @@ export function ReadyToRecoupDialog({
         right.lot.remainingCost - left.lot.remainingCost ||
         left.position.symbol.localeCompare(right.position.symbol),
     );
-  const totalRecoverable = readyOrders.reduce(
-    (sum, order) => sum + order.lot.remainingCost,
+  const totalCashOut = readyOrders.reduce(
+    (sum, order) => sum + (order.lot.cashOutAtCurrent ?? 0),
     0,
   );
   const assetCount = new Set(
@@ -82,7 +85,9 @@ export function ReadyToRecoupDialog({
               <Sparkles size={19} />
             </span>
             <div>
-              <h2 id="recoup-title">{t('recoup.title')}</h2>
+              <h2 id="recoup-title">
+                {t(isProfitMode ? 'recoup.titleProfit' : 'recoup.title')}
+              </h2>
               <p>{t('recoup.subtitle')}</p>
             </div>
           </div>
@@ -90,7 +95,7 @@ export function ReadyToRecoupDialog({
             type="button"
             className="icon-button"
             onClick={onClose}
-            aria-label={t('recoup.closeAria')}
+            aria-label={t(isProfitMode ? 'recoup.closeAriaProfit' : 'recoup.closeAria')}
           >
             <X size={18} />
           </button>
@@ -104,8 +109,10 @@ export function ReadyToRecoupDialog({
                   <Sparkles size={17} />
                 </span>
                 <div className="recoup-summary-copy">
-                  <span>{t('recoup.summaryLabel')}</span>
-                  <strong>{formatUsdt(totalRecoverable)}</strong>
+                  <span>
+                    {t(isProfitMode ? 'recoup.summaryLabelProfit' : 'recoup.summaryLabel')}
+                  </span>
+                  <strong>{formatUsdt(totalCashOut)}</strong>
                 </div>
                 <span className="recoup-summary-meta">
                   {counted('common.order', readyOrders.length)} ·{' '}
@@ -116,7 +123,7 @@ export function ReadyToRecoupDialog({
               <div
                 className="recoup-list"
                 role="table"
-                aria-label={t('recoup.tableAria')}
+                aria-label={t(isProfitMode ? 'recoup.tableAriaProfit' : 'recoup.tableAria')}
               >
                 <div className="recoup-head" role="row">
                   <span role="columnheader">{t('recoup.colOrder')}</span>
@@ -163,8 +170,8 @@ export function ReadyToRecoupDialog({
                           {formatQuantity(lot.sellQtyAtCurrent, position.baseAsset)}
                         </strong>
                         <small>
-                          {t('recoup.recoverBack', {
-                            amount: formatUsdt(lot.remainingCost),
+                          {t(isProfitMode ? 'recoup.profitBack' : 'recoup.recoverBack', {
+                            amount: formatUsdt(lot.cashOutAtCurrent),
                             quote: position.quoteAsset,
                           })}
                         </small>
@@ -191,7 +198,7 @@ export function ReadyToRecoupDialog({
                 <Check size={20} />
               </span>
               <h3>{t('recoup.emptyTitle')}</h3>
-              <p>{t('recoup.emptyBody')}</p>
+              <p>{t(isProfitMode ? 'recoup.emptyBodyProfit' : 'recoup.emptyBody')}</p>
             </div>
           )}
         </div>
