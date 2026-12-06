@@ -144,6 +144,21 @@ Regenerate PWA icons after changing `public/icon-source.svg`:
 npm run icons
 ```
 
+## Deployment
+
+The app is published to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
+The workflow runs the tests, builds with `BASE_PATH` set to the repository subpath, and deploys
+`dist/`.
+
+Live site: <https://exoort.github.io/recoup/>
+
+To reproduce the production build locally:
+
+```bash
+BASE_PATH=/recoup/ npm run build
+BASE_PATH=/recoup/ npm run preview
+```
+
 ## Try it
 
 1. Open the app.

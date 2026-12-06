@@ -2,7 +2,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// GitHub Pages project sites live under /<repo>/. The deploy workflow sets
+// BASE_PATH to that subpath; local development and root deployments use '/'.
+const base = (process.env.BASE_PATH || '/').replace(/\/?$/, '/');
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -16,8 +21,8 @@ export default defineConfig({
         theme_color: '#171b13',
         background_color: '#f4f1e8',
         display: 'standalone',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         categories: ['finance', 'productivity'],
         icons: [
           {
