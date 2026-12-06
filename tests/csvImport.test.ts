@@ -13,6 +13,16 @@ const tradeHistory = `Date(UTC),Pair,Side,Price,Amount,Total,Fee,Fee Coin
 2025-02-02 10:15:00,BTCUSDT,SELL,44000,0.1,4400,2.2,USDT
 `;
 
+const russianOrderHistory = `№ ордера,Время,Пара,Сторона,Цена,Исполнено,Сумма,Комиссия,Пара для конвертации AOR,Коэффициент конвертации AOR
+1001,2025-03-12 10:30:00,BTCUSDT,Покупка,41500,0.12,4980,0.00012BTC,,
+1002,2025-03-13 08:05:00,ETHUSDT,Продажа,2200,2,4400,2.2USDT,,
+`;
+
+const ukrainianOrderHistory = `№ ордера,Час,Пара,Сторона,Ціна,Виконано,Сума,Комісія,Пара для конвертації AOR,Коефіцієнт конвертації AOR
+2001,2025-04-01 08:00:00,ETHUSDT,Купівля,2000,1.5,3000,0.0015ETH,,
+2002,2025-04-02 09:00:00,ETHUSDT,Продаж,2100,0.5,1050,1.05USDT,,
+`;
+
 describe('parseCsvImport', () => {
   it('parses Binance order history and only keeps completed orders', () => {
     const result = parseCsvImport(orderHistory, 'orders.csv');
@@ -193,6 +203,110 @@ describe('parseCsvImport', () => {
 
     expect(result.trades).toHaveLength(0);
     expect(result.summary.warnings.join(' ')).toMatch(/USDT or USDC/i);
+  });
+
+  it('parses Binance order history with Russian columns and sides', () => {
+    const result = parseCsvImport(russianOrderHistory, 'история-ордеров.csv');
+
+    expect(result.summary.format).toBe('Binance order history');
+    expect(result.summary.acceptedRows).toBe(2);
+    expect(result.summary.buyRows).toBe(1);
+    expect(result.summary.sellRows).toBe(1);
+    expect(result.summary.markets).toEqual(['BTCUSDT', 'ETHUSDT']);
+    expect(result.trades[0]).toMatchObject({
+      orderId: '1001',
+      symbol: 'BTCUSDT',
+      baseAsset: 'BTC',
+      quoteAsset: 'USDT',
+      side: 'BUY',
+      price: 41500,
+      quantity: 0.12,
+      total: 4980,
+      fee: 0.00012,
+      feeCoin: 'BTC',
+      sourceType: 'order-history',
+    });
+    expect(result.trades[0].tradedAt).toBe(Date.UTC(2025, 2, 12, 10, 30));
+    expect(result.trades[1]).toMatchObject({
+      orderId: '1002',
+      symbol: 'ETHUSDT',
+      side: 'SELL',
+      price: 2200,
+      quantity: 2,
+      total: 4400,
+      fee: 2.2,
+      feeCoin: 'USDT',
+    });
+  });
+
+  it('parses Binance order history with Ukrainian columns and sides', () => {
+    const result = parseCsvImport(ukrainianOrderHistory, 'історія-ордерів.csv');
+
+    expect(result.summary.format).toBe('Binance order history');
+    expect(result.summary.acceptedRows).toBe(2);
+    expect(result.summary.buyRows).toBe(1);
+    expect(result.summary.sellRows).toBe(1);
+    expect(result.trades[0]).toMatchObject({
+      orderId: '2001',
+      symbol: 'ETHUSDT',
+      side: 'BUY',
+      price: 2000,
+      quantity: 1.5,
+      total: 3000,
+      fee: 0.0015,
+      feeCoin: 'ETH',
+    });
+    expect(result.trades[0].tradedAt).toBe(Date.UTC(2025, 3, 1, 8, 0));
+    expect(result.trades[1]).toMatchObject({
+      orderId: '2002',
+      side: 'SELL',
+      price: 2100,
+      quantity: 0.5,
+      total: 1050,
+      fee: 1.05,
+      feeCoin: 'USDT',
+    });
+  });
+
+  it('recognizes localized order statuses in Russian', () => {
+    const result = parseCsvImport(
+      `Номер ордера,Время,Пара,Тип,Сторона,Цена ордера,Количество ордера,Средняя цена,Исполнено,Статус
+3001,2025-05-01 10:00:00,BTCUSDT,Лимит,Покупка,40000,0.1,39900,0.1,Выполнен
+3002,2025-05-02 10:00:00,BTCUSDT,Лимит,Покупка,40000,0.1,39900,0.1,Отменён
+3003,2025-05-03 10:00:00,ETHUSDT,Лимит,Покупка,2000,1,1990,1,Частично выполнен
+`,
+      'ru-statuses.csv',
+    );
+
+    expect(result.summary.format).toBe('Binance order history');
+    expect(result.summary.acceptedRows).toBe(1);
+    expect(result.trades[0]).toMatchObject({
+      orderId: '3001',
+      side: 'BUY',
+      price: 39900,
+      quantity: 0.1,
+    });
+    const warnings = result.summary.warnings.join(' ');
+    expect(warnings).toMatch(/canceled/i);
+    expect(warnings).toMatch(/partially filled/i);
+  });
+
+  it('recognizes localized order statuses in Ukrainian', () => {
+    const result = parseCsvImport(
+      `Номер ордера,Час,Пара,Тип,Сторона,Ціна ордера,Кількість ордера,Середня ціна,Виконано,Статус
+4001,2025-06-01 10:00:00,BTCUSDT,Ліміт,Купівля,40000,0.1,39900,0.1,Виконано
+4002,2025-06-02 10:00:00,BTCUSDT,Ліміт,Купівля,40000,0.1,39900,0.1,Скасовано
+`,
+      'uk-statuses.csv',
+    );
+
+    expect(result.summary.acceptedRows).toBe(1);
+    expect(result.trades[0]).toMatchObject({
+      orderId: '4001',
+      side: 'BUY',
+      price: 39900,
+    });
+    expect(result.summary.warnings.join(' ')).toMatch(/canceled/i);
   });
 
   it('rejects a file without the required order columns', () => {

@@ -17,18 +17,112 @@ import {
 type CsvRow = Record<string, string>;
 
 const HEADER_ALIASES = {
-  time: ['time', 'dateutc', 'date', 'tradetime', 'timestamp', 'createdtime'],
-  pair: ['pair', 'symbol', 'market', 'tradingpair'],
-  side: ['side', 'orderside', 'tradedirection', 'direction'],
-  type: ['type', 'ordertype'],
-  status: ['status', 'orderstatus'],
-  price: ['avgprice', 'averageprice', 'price', 'orderprice', 'filledprice'],
-  executed: ['executed', 'executedamount', 'filledamount', 'filled', 'filledqty'],
-  amount: ['amount', 'orderamount', 'quantity', 'qty'],
-  total: ['total', 'quoteamount', 'cost', 'value', 'turnover', 'ordervalue'],
-  fee: ['fee', 'fees', 'commission', 'feeamount', 'commissionamount'],
-  feeCoin: ['feecoin', 'commissionasset', 'feeasset'],
-  orderId: ['ordernumber', 'orderid', 'orderno', 'id'],
+  time: [
+    'time',
+    'dateutc',
+    'date',
+    'tradetime',
+    'timestamp',
+    'createdtime',
+    'время',
+    'времяutc',
+    'дата',
+    'датаutc',
+    'час',
+    'часutc',
+  ],
+  pair: [
+    'pair',
+    'symbol',
+    'market',
+    'tradingpair',
+    'пара',
+    'торговапара',
+    'торговаяпара',
+    'торговельнапара',
+    'торгівельнапара',
+  ],
+  side: [
+    'side',
+    'orderside',
+    'tradedirection',
+    'direction',
+    'сторона',
+    'направление',
+    'напрямок',
+  ],
+  type: ['type', 'ordertype', 'тип', 'типордера'],
+  status: ['status', 'orderstatus', 'статус', 'статусордера'],
+  price: [
+    'avgprice',
+    'averageprice',
+    'средняяцена',
+    'середняціна',
+    'средняяценаисполнения',
+    'середняцінавиконання',
+    'price',
+    'orderprice',
+    'filledprice',
+    'цена',
+    'ценаордера',
+    'ціна',
+    'цінаордера',
+  ],
+  executed: [
+    'executed',
+    'executedamount',
+    'filledamount',
+    'filled',
+    'filledqty',
+    'исполнено',
+    'выполнено',
+    'виконано',
+  ],
+  amount: [
+    'amount',
+    'orderamount',
+    'quantity',
+    'qty',
+    'количество',
+    'количествоордера',
+    'кількість',
+    'кількістьордера',
+  ],
+  total: [
+    'total',
+    'quoteamount',
+    'cost',
+    'value',
+    'turnover',
+    'ordervalue',
+    'сумма',
+    'сума',
+    'суммаисполненногоордера',
+    'сумавиконаногоордера',
+    'всего',
+    'всього',
+    'загалом',
+  ],
+  fee: ['fee', 'fees', 'commission', 'feeamount', 'commissionamount', 'комиссия', 'комісія'],
+  feeCoin: [
+    'feecoin',
+    'commissionasset',
+    'feeasset',
+    'валютакомиссии',
+    'монетакомиссии',
+    'валютакомісії',
+    'монетакомісії',
+  ],
+  orderId: [
+    'ordernumber',
+    'orderid',
+    'orderno',
+    'id',
+    'ордера',
+    'номерордера',
+    'ідентифікаторордера',
+    'идентификаторордера',
+  ],
 } as const;
 
 const FILLED_STATUSES = new Set(['filled', 'completed', 'closed', 'success', 'successful', 'executed']);
@@ -42,6 +136,48 @@ const NON_FILLED_STATUSES = new Set([
   'partiallyfilled',
   'partialfilled',
 ]);
+
+// Binance translates side and status values when the export is generated in a
+// localized interface. Map them back to the internal English values first.
+const STATUS_ALIASES: Record<string, string> = {
+  выполнен: 'filled',
+  выполнено: 'filled',
+  выполненный: 'filled',
+  исполнен: 'filled',
+  исполнено: 'filled',
+  исполненный: 'filled',
+  завершен: 'filled',
+  завершено: 'filled',
+  виконано: 'filled',
+  виконаний: 'filled',
+  виконана: 'filled',
+  виконане: 'filled',
+  отменен: 'canceled',
+  отменено: 'canceled',
+  скасовано: 'canceled',
+  скасований: 'canceled',
+  скасована: 'canceled',
+  истек: 'expired',
+  истекший: 'expired',
+  прострочено: 'expired',
+  прострочений: 'expired',
+  отклонен: 'rejected',
+  отклонено: 'rejected',
+  відхилено: 'rejected',
+  відхилений: 'rejected',
+  новый: 'new',
+  новая: 'new',
+  новий: 'new',
+  нова: 'new',
+  вобработке: 'pending',
+  вобробці: 'pending',
+  частичновыполнен: 'partiallyfilled',
+  частичновыполнено: 'partiallyfilled',
+  часткововиконано: 'partiallyfilled',
+  часткововиконаний: 'partiallyfilled',
+  частичноисполнен: 'partiallyfilled',
+  частичноисполнено: 'partiallyfilled',
+};
 
 const STATUS_LABEL_KEYS: Record<string, MessageKey> = {
   canceled: 'csv.status.canceled',
@@ -64,7 +200,8 @@ export function normalizeHeader(value: string): string {
     .replace(/^\uFEFF/, '')
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+    .replace(/ё/g, 'е')
+    .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 function normalizeValue(value: unknown): string {
@@ -158,7 +295,28 @@ function splitPair(
 }
 
 function normalizeStatus(status: string): string {
-  return status.toLowerCase().replace(/[^a-z]/g, '');
+  const normalized = status
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[^\p{L}]/gu, '');
+  return STATUS_ALIASES[normalized] ?? normalized;
+}
+
+function normalizeSide(value: string): TradeSide | null {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[^\p{L}]/gu, '');
+
+  if (normalized === 'buy' || normalized.includes('покуп') || normalized.startsWith('куп')) {
+    return 'BUY';
+  }
+  if (normalized === 'sell' || normalized.includes('прода')) {
+    return 'SELL';
+  }
+  return null;
 }
 
 function isCompletedStatus(status: string): boolean {
@@ -241,10 +399,14 @@ export function parseCsvImport(
     throw new Error(translate(language, 'csv.missingColumns'));
   }
 
+  const hasOrderNumber = Boolean(fieldMap.orderId && fieldMap.orderId !== 'id');
   const format: CsvImportResult['summary']['format'] =
-    fields.includes('status') || fields.includes('orderprice') || fields.includes('orderamount')
+    fieldMap.status ||
+    hasOrderNumber ||
+    fields.includes('orderprice') ||
+    fields.includes('orderamount')
       ? 'Binance order history'
-      : fields.includes('fee') || fields.includes('feecoin') || fields.includes('executed')
+      : fieldMap.fee || fieldMap.feeCoin || fieldMap.executed
         ? 'Binance trade history'
         : 'CSV';
   const sourceType =
@@ -280,8 +442,8 @@ export function parseCsvImport(
     }
 
     const sideRaw = valueOf(row, fieldMap.side) || valueOf(row, fieldMap.type);
-    const sideUpper = sideRaw.toUpperCase();
-    if (sideUpper !== 'BUY' && sideUpper !== 'SELL') {
+    const side = normalizeSide(sideRaw);
+    if (!side) {
       badSideCount += 1;
       return;
     }
@@ -379,7 +541,6 @@ export function parseCsvImport(
     const fee = Number.isFinite(feeValue.value) ? feeValue.value : 0;
     const feeCoin = feeValue.asset || valueOf(row, fieldMap.feeCoin).toUpperCase();
     const orderId = valueOf(row, fieldMap.orderId);
-    const side = sideUpper as TradeSide;
     const baseId = tradeId({
       orderId,
       tradedAt,

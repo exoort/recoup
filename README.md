@@ -15,6 +15,8 @@ The app also includes a budget-aware dip plan for positions currently below thei
 - Imports Binance **Spot Order History** and **Spot Trade History** CSV exports, including the
   current trade-history layout where quantities carry asset suffixes (for example
   `0.10000000ETH` and `240.00000000USDT` or `240.00000000USDC`).
+- Reads CSV exports generated with English, Russian, or Ukrainian column names as well as localized
+  side and order-status values.
 - Reads completed orders only and deduplicates repeated imports.
 - Applies sells FIFO so only open buy lots are tracked.
 - Lists completed sell orders with net proceeds, FIFO-matched cost basis, and realized P&L,
@@ -101,7 +103,7 @@ future sell price, which is also the new average entry. A positive buy is calcul
 
 - USDT- and USDC-quoted spot pairs only.
 - Completed orders only. Partially filled or canceled orders are skipped with a warning.
-- Binance CSV exports with common column variants.
+- Binance CSV exports with common column variants in English, Russian, or Ukrainian.
 - FIFO cost basis per market. BNB-denominated fees are not converted into stablecoin cost.
 - Sell proceeds include the stablecoin quote fee. A base-asset sell fee is treated as an expense
   at the sell price.
