@@ -600,7 +600,7 @@ ul {
 }
 
 /* ---------------------------------------------
-   Layout and page intros
+   Layout and page masthead
 --------------------------------------------- */
 .app-main {
   width: min(1220px, calc(100% - 56px));
@@ -608,12 +608,26 @@ ul {
   padding: 44px 0 88px;
 }
 
-.page-intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 40px;
-  margin-bottom: 38px;
+.page-masthead {
+  display: grid;
+  grid-template-areas:
+    'head side'
+    'line side';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 36px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-masthead-head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.page-masthead-head .eyebrow {
+  margin-bottom: 13px;
 }
 
 .eyebrow {
@@ -640,51 +654,39 @@ ul {
   color: var(--line-strong);
 }
 
-.page-intro h1 {
-  max-width: 900px;
-  margin: 21px 0 19px;
+.page-masthead-line {
+  display: flex;
+  grid-area: line;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.page-masthead h1 {
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: clamp(3.8rem, 6.7vw, 6.8rem);
+  font-size: clamp(2rem, 2.7vw, 2.45rem);
   font-weight: 400;
-  letter-spacing: -0.038em;
-  line-height: 0.89;
+  letter-spacing: -0.032em;
+  line-height: 0.96;
 }
 
-.page-intro h1 em {
-  position: relative;
-  display: inline-block;
-  isolation: isolate;
-  font-style: italic;
-  white-space: nowrap;
-}
-
-.page-intro h1 em::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 0.01em;
-  right: -0.015em;
-  bottom: 0.08em;
-  height: 0.17em;
-  border-radius: 3px;
-  background: var(--lime);
-}
-
-.page-intro p {
-  max-width: 600px;
+.page-masthead p {
+  max-width: 560px;
+  padding-left: 20px;
+  border-left: 1px solid var(--line-strong);
   color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.7;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.intro-side {
+.page-masthead-side {
   display: flex;
+  grid-area: side;
   flex-direction: column;
   align-items: flex-end;
+  align-self: end;
   gap: 9px;
-  min-width: max-content;
-  padding-bottom: 4px;
 }
 
 .local-data-note {
@@ -2982,10 +2984,6 @@ ul {
 /* ---------------------------------------------
    Dip plan
 --------------------------------------------- */
-.plan-intro {
-  margin-bottom: 31px;
-}
-
 .plan-controls {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr) minmax(0, 1fr);
@@ -5102,10 +5100,6 @@ ul {
   .cash-pill-label {
     max-width: 110px;
   }
-
-  .portfolio-intro h1 {
-    font-size: clamp(3.5rem, 6.5vw, 5.8rem);
-  }
 }
 
 @media (max-width: 1260px) {
@@ -5242,14 +5236,6 @@ ul {
     display: none;
   }
 
-  .page-intro {
-    gap: 24px;
-  }
-
-  .portfolio-intro h1 {
-    font-size: clamp(3.4rem, 8vw, 5.4rem);
-  }
-
   .empty-grid {
     grid-template-columns: 1fr;
     gap: 30px;
@@ -5262,10 +5248,6 @@ ul {
   .preview-card {
     max-width: 420px;
     margin: 0 auto;
-  }
-
-  .plan-intro h1 {
-    font-size: clamp(3.4rem, 8vw, 5.5rem);
   }
 
   .plan-lower-grid {
@@ -5497,36 +5479,47 @@ ul {
     padding-top: 31px;
   }
 
-  .page-intro {
-    display: block;
-    margin-bottom: 27px;
-  }
-
-  .page-intro h1 {
-    margin-top: 16px;
-    font-size: clamp(3.05rem, 12vw, 4.4rem);
-    line-height: 0.91;
-  }
-
-  .portfolio-intro h1 {
-    font-size: clamp(3.05rem, 12vw, 4.4rem);
-  }
-
-  .page-intro > div:first-child > p {
-    max-width: 500px;
-    font-size: 12px;
-  }
-
-  .intro-side {
-    flex-direction: row;
+  .page-masthead {
+    grid-template-areas:
+      'head status'
+      'line line'
+      'note note';
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    flex-wrap: wrap;
-    padding-top: 16px;
-    padding-bottom: 0;
+    row-gap: 6px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
   }
 
-  .intro-side--right {
-    justify-content: flex-start;
+  .page-masthead-head .eyebrow {
+    margin-bottom: 0;
+  }
+
+  .page-masthead-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .page-masthead p {
+    max-width: 500px;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .page-masthead-side {
+    display: contents;
+  }
+
+  .page-masthead-status {
+    grid-area: status;
+    align-self: center;
+    justify-self: end;
+  }
+
+  .page-masthead-note {
+    grid-area: note;
+    justify-self: start;
   }
 
   .local-data-note {
@@ -5955,10 +5948,6 @@ ul {
     margin-top: 10px;
   }
 
-  .plan-intro h1 {
-    font-size: clamp(3.05rem, 12vw, 4.4rem);
-  }
-
   .allocation-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -6177,10 +6166,6 @@ ul {
     bottom: calc(84px + env(safe-area-inset-bottom));
     font-size: 10px;
   }
-
-  .page-intro h1 em {
-    white-space: normal;
-  }
 }
 
 @media (max-width: 460px) {
@@ -6205,12 +6190,6 @@ ul {
   .header-actions .install-button {
     width: 32px;
     height: 32px;
-  }
-
-  .page-intro h1,
-  .portfolio-intro h1,
-  .plan-intro h1 {
-    font-size: 3.05rem;
   }
 
   .eyebrow {

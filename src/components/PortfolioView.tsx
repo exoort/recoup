@@ -5,6 +5,7 @@ import type { MarketStatus } from '../hooks/useMarketPrices';
 import { useI18n } from '../i18n';
 import { CashCard } from './CashCard';
 import { EmptyState } from './EmptyState';
+import { PageMasthead } from './PageMasthead';
 import { PriceStatus } from './PriceStatus';
 import { PositionsPanel } from './PositionsPanel';
 import { ReadyToRecoupDialog } from './ReadyToRecoupDialog';
@@ -115,42 +116,34 @@ export function PortfolioView({
 
   return (
     <div className="portfolio-view">
-      <section className="page-intro portfolio-intro">
-        <div>
-          <div className="eyebrow">
-            <span className="eyebrow-dot" />
-            {t('header.portfolio')} <span className="eyebrow-slash">/</span>{' '}
-            {t('common.onlyUsdt')}
-          </div>
-          <h1>
-            {t('portfolio.hero.line1')}
-            <br /> {t('portfolio.hero.line2')}{' '}
-            <em>{t('portfolio.hero.em')}</em>
-          </h1>
-          <p>
-            {hasPositions
-              ? t(
-                  exitMode === 'profit'
-                    ? 'portfolio.intro.positionsProfit'
-                    : 'portfolio.intro.positions',
-                  {
-                    assets: counted('common.asset', positions.length),
-                    orders: counted('common.buyOrder', totalLots),
-                  },
-                )
-              : t('portfolio.intro.empty')}
-          </p>
-        </div>
-        <div className="intro-side intro-side--right">
+      <PageMasthead
+        kicker={t('portfolio.kicker')}
+        title={t('header.portfolio')}
+        brief={
+          hasPositions
+            ? t(
+                exitMode === 'profit'
+                  ? 'portfolio.intro.positionsProfit'
+                  : 'portfolio.intro.positions',
+                {
+                  assets: counted('common.asset', positions.length),
+                  orders: counted('common.buyOrder', totalLots),
+                },
+              )
+            : t('portfolio.intro.empty')
+        }
+        status={
           <PriceStatus
             status={marketStatus}
             updatedAt={marketUpdatedAt}
             error={marketError}
             onRefresh={onRefreshPrices}
           />
+        }
+        note={
           <span className="local-data-note">{t('portfolio.pricesEvery60')}</span>
-        </div>
-      </section>
+        }
+      />
 
       {!hasPositions ? (
         <>

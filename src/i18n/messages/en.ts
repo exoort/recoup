@@ -82,9 +82,7 @@ export const en = {
     'This removes your imported orders, saved plan, manual prices, break-even fixes, and cash settings from this browser. It cannot be undone.',
   'app.confirm.confirmLabel': 'Clear everything',
 
-  'portfolio.hero.line1': 'Know exactly when',
-  'portfolio.hero.line2': 'your bags',
-  'portfolio.hero.em': 'pay you back.',
+  'portfolio.kicker': 'Overview',
   'portfolio.intro.positions':
     'Open {assets} and {orders}. One target tells you when selling part of a position can return your original stablecoins.',
   'portfolio.intro.positionsProfit':
@@ -421,8 +419,7 @@ export const en = {
     'Add stablecoins to your dip plan to fund this {amount} {quote} buy.',
   'average.openPlan': 'Open plan',
 
-  'dip.hero.line1': 'Put your dry powder',
-  'dip.hero.em': 'to work.',
+  'dip.kicker': 'Planner',
   'dip.intro':
     "Set a plan for a falling market. We'll spread your available stablecoins across positions that are already below their average.",
   'dip.projectionChip': 'Projection only · no orders placed',

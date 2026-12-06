@@ -85,9 +85,7 @@ export const uk: Record<MessageKey, string> = {
     'Це видалить імпортовані ордери, збережений план, ручні ціни, фіксації на беззбитковості та налаштування коштів із цього браузера. Скасувати дію неможливо.',
   'app.confirm.confirmLabel': 'Очистити все',
 
-  'portfolio.hero.line1': 'Знайте точно, коли',
-  'portfolio.hero.line2': 'ваші активи',
-  'portfolio.hero.em': 'повернуть вам гроші.',
+  'portfolio.kicker': 'Огляд',
   'portfolio.intro.positions':
     'Відкрито {assets} і {orders}. Одна ціль показує, коли продаж частини позиції поверне ваші початкові стейблкоїни.',
   'portfolio.intro.positionsProfit':
@@ -416,8 +414,7 @@ export const uk: Record<MessageKey, string> = {
     'Додайте стейблкоїни в план докупівлі, щоб профінансувати купівлю на {amount} {quote}.',
   'average.openPlan': 'Відкрити план',
 
-  'dip.hero.line1': 'Змусьте вільні кошти',
-  'dip.hero.em': 'працювати.',
+  'dip.kicker': 'Планувальник',
   'dip.intro':
     'Складіть план для падаючого ринку. Ми розподілимо доступні стейблкоїни між позиціями, які вже нижче середньої ціни.',
   'dip.projectionChip': 'Лише прогноз · ордери не розміщуються',

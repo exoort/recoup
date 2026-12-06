@@ -36,6 +36,7 @@ import { useI18n, type MessageKey } from '../i18n';
 import { getAssetMetadata } from '../lib/assets';
 import { AssetAvatar } from './AssetAvatar';
 import { NumberField } from './NumberField';
+import { PageMasthead } from './PageMasthead';
 import { PriceStatus } from './PriceStatus';
 
 interface DipPlanViewProps {
@@ -242,31 +243,24 @@ export function DipPlanView({
 
   return (
     <div className="plan-view">
-      <section className="plan-intro page-intro">
-        <div>
-          <div className="eyebrow">
-            <span className="eyebrow-dot" />
-            {t('header.dipPlan')} <span className="eyebrow-slash">/</span>{' '}
-            {t('common.onlyUsdt')}
-          </div>
-          <h1>
-            {t('dip.hero.line1')}
-            <br /> <em>{t('dip.hero.em')}</em>
-          </h1>
-          <p>{t('dip.intro')}</p>
-        </div>
-        <div className="intro-side intro-side--right">
+      <PageMasthead
+        kicker={t('dip.kicker')}
+        title={t('header.dipPlan')}
+        brief={t('dip.intro')}
+        status={
           <PriceStatus
             status={marketStatus}
             updatedAt={marketUpdatedAt}
             error={marketError}
             onRefresh={onRefreshPrices}
           />
+        }
+        note={
           <span className="projection-chip">
             <Target size={13} /> {t('dip.projectionChip')}
           </span>
-        </div>
-      </section>
+        }
+      />
 
       <section className="plan-controls" aria-label={t('dip.controlsAria')}>
         <div className="budget-card">
